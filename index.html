@@ -6,7 +6,7 @@
   try {
     const r = await fetch('versao.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
     const v = (await r.text()).trim(); if (!/^[\d.]+$/.test(v) || localStorage.getItem('cvia-versao') === v) return;
-    const ok = await Promise.all([location.pathname, 'app.css', 'js/app.js', 'js/dados.js', 'js/regras.js', 'js/roteiros.js', 'foto-redondo.png', 'foto-retangular.png'].map(f => fetch(f, { cache: 'reload' }).then(x => x.ok)));
+    const ok = await Promise.all([location.pathname, 'app.css', 'js/app.js', 'js/dados.js', 'js/regras.js', 'js/roteiros.js', 'js/anexos.js', 'foto-redondo.png', 'foto-retangular.png'].map(f => fetch(f, { cache: 'reload' }).then(x => x.ok)));
     if (ok.every(Boolean)) { localStorage.setItem('cvia-versao', v); location.reload(); }
   } catch { /* sem internet: segue com o que tem */ }
 })();

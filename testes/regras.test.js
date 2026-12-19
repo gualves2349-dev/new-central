@@ -73,8 +73,8 @@ test('roteiros: nada fica sem preencher, saudação pelo horário e preços da t
  const at=h=>new Date(2026,11,21,h);
  for(const p of ['nfc','agenda'])for(const t of Object.values(TEXTS[p]))assert.ok(!/[{}]|undefined/.test(fill(t,{name:'X',segment:'Restaurantes'},S)),t);
  assert.match(fill('{saudacao}',{},S,at(9)),/Bom dia/);assert.match(fill('{saudacao}',{},S,at(15)),/Boa tarde/);assert.match(fill('{saudacao}',{},S,at(20)),/Boa noite/);
- assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Meu nome é Gustavo, sou da NFC QR Code.');
- assert.ok(!/Instagram:/.test(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.modelos,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:ig}),/Instagram: https:\/\/instagram\.com\/loja\.nfc\n/);
+ assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Sou o Gustavo, da @adesivo_nfcqrcode.');
+ assert.ok(!/Instagram:/.test(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.modelos,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\/\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:ig}),/Instagram: https:\/\/www\.instagram\.com\/loja\.nfc\/\n/);
  const pr=fill('{precos}',{},S);assert.match(pr,/5 adesivos: R\$\s150/);assert.match(pr,/10 adesivos: R\$\s250/);assert.match(pr,/20 adesivos: R\$\s400/);
 });
 test('versões: estável por empresa, as três são usadas, e o resultado conta aceites',()=>{
@@ -95,4 +95,19 @@ test('exemplos editados entram na mensagem e voltar ao sugerido funciona',()=>{
  const c={...S,segments:{Restaurantes:{needs:'PRECISA X',examples:'REÚNE Y'},Pizzarias:{needs:null,examples:null}}};
  const t=fill(TEXTS.nfc.wa3,{name:'X',segment:'Restaurantes'},c);assert.match(t,/PRECISA X/);assert.match(t,/REÚNE Y/);
  assert.equal(fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},c),fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},S));
+});
+import { suggest, nextStep, STEPS } from '../js/roteiros.js';
+test('etapas: ordem, retomada e clientes antigos',()=>{
+ const n={status:'Novo'};assert.equal(suggest(n,'Novo','fila',true),'e1');assert.equal(suggest(n,'Novo','fila',false),'whatsapp');
+ const d={contactedOn:'2026-12-19',stepsDone:['e1']};assert.equal(suggest(d,'Contato realizado','feitos',true),'e2');
+ const q={contactedOn:'2026-12-19',stepsDone:['e1','e2']};assert.equal(suggest(q,'Contato realizado','feitos',true),'e3');
+ assert.equal(suggest(q,'Contato realizado','retornos',true),'retorno');assert.equal(suggest(q,'Interessado','retornos',true),'e3');
+ assert.equal(suggest({contactedOn:'x',stepsDone:Object.keys(STEPS)},'Interessado','feitos',true),'proposta');
+ assert.equal(suggest({contactedOn:'2026-11-01'},'Contato realizado','retornos',true),'retorno');
+});
+test('apresentação com @ e link; sem Instagram usa o nome do negócio',()=>{
+ const x={name:'X',segment:'Restaurantes'},t=fill(TEXTS.nfc.e1,x,S);assert.match(t,/Sou o Gustavo, da @adesivo_nfcqrcode\.\nhttps:\/\/www\.instagram\.com\/adesivo_nfcqrcode\/\n\n/);
+ const u=fill(TEXTS.nfc.e1,x,{...S,instagram:''});assert.match(u,/Meu nome é Gustavo, sou da NFC QR Code\.\n\nTrabalho/);
+ assert.doesNotMatch(fill(TEXTS.nfc.ligacao,x,S),/@|http/);
+ for(const k of Object.keys(TEXTS.nfc))assert.doesNotMatch(fill(TEXTS.nfc[k],x,S),/\{\w+\}/);
 });

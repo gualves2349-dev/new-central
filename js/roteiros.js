@@ -1,13 +1,51 @@
 // Textos de abordagem. Os campos entre chaves são preenchidos automaticamente.
 import { shortName, brl, leadProfile } from './regras.js';
 export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Objeções' };
-export const SENDABLE = new Set(['whatsapp', 'modelos', 'proposta', 'previa', 'retorno']);
+/** Envio em etapas: uma mensagem de cada vez, na ordem. */
+export const STEPS = { e1: 'Apresentação', e2: 'Pergunta', e3: 'Vídeo', e4: 'Fotos' };
+export const byStep = (settings, profile) => profile === 'nfc' && settings.flow !== 'unica';
+export const stepsDone = x => Array.isArray(x?.stepsDone) ? x.stepsDone : [];
+export const nextStep = x => Object.keys(STEPS).find(k => !stepsDone(x).includes(k)) || null;
+/** Apresentação e vídeo emendam na etapa seguinte; depois da pergunta e das fotos é a vez do cliente. */
+export const CHAIN = { e1: 'e2', e3: 'e4' };
+/** Qual mensagem sugerir agora para esta empresa. */
+export function suggest(x, status, tab, steps) {
+  const old = tab === 'fila' && !x.contactedOn ? 'whatsapp' : status === 'Interessado' ? 'modelos' : status === 'Proposta' ? 'previa' : 'retorno';
+  if (!steps || status === 'Proposta' || (x.contactedOn && !stepsDone(x).length)) return old;
+  const n = nextStep(x);
+  if (!n) return status === 'Interessado' ? 'proposta' : 'retorno';
+  return n === 'e3' && tab === 'retornos' && status !== 'Interessado' ? 'retorno' : n; // sem resposta, retoma antes de mandar vídeo
+}
+export const SENDABLE = new Set(['e1', 'e2', 'e3', 'e4', 'whatsapp', 'modelos', 'proposta', 'previa', 'retorno']);
 export const VARIANTS = { wa1: 'A · Oferece foto', wa2: 'B · Oferece vídeo', wa3: 'C · Começa com pergunta' };
-export const FIELDS = '{periodo} {apresentacao} {empresa} {tipo} {necessidades} {exemplos} {lugar} {precos} {instagram}';
+export const FIELDS = '{periodo} {apresentacao} {nome} {negocio} {empresa} {tipo} {necessidades} {exemplos} {lugar} {precos} {instagram}';
 const BYE = 'Caso não seja do interesse de vocês, fique à vontade para me avisar.';
 export const TEXTS = {
   nfc: {
+    e1: `Olá, {periodo}! Tudo bem? {apresentacao}
+{instagram}
+
+Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para o negócio de vocês. Para {tipo}, ela pode reunir {exemplos}.`,
+    e2: `Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele consegue fazer isso sozinho ou depende de alguém da equipe?
+
+Se fizer sentido para {empresa}, posso enviar um vídeo curto mostrando o funcionamento.
+
+${BYE}`,
+    e3: `Este vídeo mostra o funcionamento na prática: o cliente aproxima o celular, ou lê o QR Code, e acessa a página.
+
+Vocês escolhem o que aparece nela. O que seria mais útil para {empresa}?`,
+    e4: `Estes são os nossos dois formatos:
+
+• *Redondo:* aplicado direto na mesa, no porta-guardanapo ou no balcão.
+• *Retangular:* indicado para quem utiliza display de acrílico.
+
+Vocês podem usar a arte padrão ou personalizar com a logo e as cores de {empresa}. A personalização tem um pequeno acréscimo.
+
+Mais fotos no nosso Instagram: {instagram}
+
+Qual formato se encaixa melhor no espaço de vocês?`,
     wa1: `Olá, {periodo}! Tudo bem? {apresentacao}
+{instagram}
 
 Trabalho com uma solução que facilita o dia a dia de quem atende e de quem é atendido. Quando o cliente de vocês precisa {necessidades}, ele aproxima o celular de um adesivo, ou lê o QR Code, e encontra tudo em um só lugar.
 
@@ -17,6 +55,7 @@ Posso enviar uma foto para vocês conhecerem?
 
 ${BYE}`,
     wa2: `Olá, {periodo}! Tudo bem? {apresentacao}
+{instagram}
 
 Gostaria de apresentar uma solução para {empresa}: um adesivo inteligente que centraliza tudo em um só lugar. Quando o cliente de vocês precisa {necessidades}, basta aproximar o celular ou ler o QR Code, sem depender de alguém da equipe para passar o link.
 
@@ -26,6 +65,7 @@ Tenho um vídeo curto que mostra o funcionamento na prática. Posso enviar?
 
 ${BYE}`,
     wa3: `Olá, {periodo}! Tudo bem? {apresentacao}
+{instagram}
 
 Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele consegue fazer isso sozinho ou depende de alguém da equipe?
 
@@ -67,7 +107,7 @@ Estão inclusas a criação da página e a configuração dos links. Para uso na
 Para a versão personalizada com a marca de vocês, o acréscimo é pequeno e depende da arte. O valor final é confirmado junto com a prévia, antes da produção.
 
 Quantos pontos vocês gostariam de atender?`,
-    ligacao: `Olá, {periodo}! Tudo bem? {apresentacao} Com quem eu falo, por gentileza?
+    ligacao: `Olá, {periodo}! Tudo bem? Meu nome é {nome}, sou da {negocio}. Com quem eu falo, por gentileza?
 
 Prazer! Você é a pessoa responsável por essa parte em {empresa}, ou prefere me indicar alguém?
 
@@ -191,10 +231,10 @@ const PLACE = { Restaurantes: 'a mesa ou o porta-guardanapo', Pizzarias: 'a mesa
 export function fill(t, x, settings = {}, now = new Date()) {
   const h = now.getHours(), me = String(settings.me || 'Gustavo').trim(), agenda = leadProfile(x || {}) === 'agenda';
   const brand = agenda ? 'do SimpliAgenda' : `da ${String(settings.brand || 'NFC QR Code').trim()}`, user = String(settings.instagram ?? 'adesivo_nfcqrcode').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
-  if (!user) t = t.split('\n\n').filter(b => !b.includes('{instagram}')).join('\n\n'); // sem Instagram, a frase some inteira
+  if (!user) t = t.split('\n').filter(b => !b.includes('{instagram}')).join('\n').replace(/\n{3,}/g, '\n\n'); // sem Instagram, a linha some inteira
   const prices = [...(settings.prices || [])].map(p => p.min > 1 ? p : { ...p, min: 5 }).sort((a, b) => a.min - b.min).map(p => `• ${p.min} adesivos: ${brl(p.min * p.price)} (${brl(p.price)} cada)`).join('\n');
-  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: `Meu nome é ${me}, sou ${brand}.`, exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://instagram.com/${user}`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
+  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: agenda || !user ? `Meu nome é ${me}, sou ${brand}.` : `Sou o ${me}, da @${user}.`, nome: me, negocio: String(settings.brand || 'NFC QR Code').trim(), exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://www.instagram.com/${user}/`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
 /** Resultado de cada versão: quantas foram enviadas e quantas viraram aceite. */
-export const results = leads => Object.keys(VARIANTS).map(k => { const l = leads.filter(x => x.waVariant === k); const ok = l.filter(x => x.acceptedOn).length; return { k, sent: l.length, ok, sold: l.filter(x => x.closedOn).length }; });
+export const results = leads => [...Object.keys(VARIANTS), ...(leads.some(x => x.waVariant === 'etapas') ? ['etapas'] : [])].map(k => { const l = leads.filter(x => x.waVariant === k); const ok = l.filter(x => x.acceptedOn).length; return { k, sent: l.length, ok, sold: l.filter(x => x.closedOn).length }; });

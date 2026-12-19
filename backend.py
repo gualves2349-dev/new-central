@@ -656,7 +656,7 @@ def home():
 # Arquivos estáticos: lista fechada. Nada de dados/, .venv ou código do servidor.
 WEB_FILES = {'app.css': 'text/css', 'firebase-config.js': 'text/javascript',
              'js/app.js': 'text/javascript', 'js/regras.js': 'text/javascript',
-             'js/dados.js': 'text/javascript', 'js/roteiros.js': 'text/javascript',
+             'js/dados.js': 'text/javascript', 'js/roteiros.js': 'text/javascript', 'js/anexos.js': 'text/javascript',
              'fonts/archivo.woff2': 'font/woff2', 'icone.png': 'image/png', 'modelo-redondo.png': 'image/png', 'foto-redondo.png': 'image/png', 'foto-retangular.png': 'image/png', 'versao.txt': 'text/plain', 'manifest.json': 'application/manifest+json'}
 
 @app.middleware('http')
