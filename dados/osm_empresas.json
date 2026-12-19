@@ -1,0 +1,572 @@
+[
+  {
+    "name": "Grão da Terra",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/1694859282"
+  },
+  {
+    "name": "Pizzaria Suzena",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/1784817839"
+  },
+  {
+    "name": "JK Restaurante e Choperia",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/2645898914"
+  },
+  {
+    "name": "Restaurante Colombo",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/2645898916"
+  },
+  {
+    "name": "Restaurante Floral",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/2645898920"
+  },
+  {
+    "name": "Restaurante Mãos Peruanas",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/2689112336"
+  },
+  {
+    "name": "Antoniolli Pizzaria",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/2838427689"
+  },
+  {
+    "name": "Salle XIV",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/3066512385"
+  },
+  {
+    "name": "Le Nord",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/3066515190"
+  },
+  {
+    "name": "Chez J-J",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/3066516735"
+  },
+  {
+    "name": "Estação América",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/3613804516"
+  },
+  {
+    "name": "Itália Massas e Pizzas",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/3613809226"
+  },
+  {
+    "name": "Big Pizza",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/3647689674"
+  },
+  {
+    "name": "Rizzò Pizza",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/3652033608"
+  },
+  {
+    "name": "Restaurante Beira Mar",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4411013988"
+  },
+  {
+    "name": "Restaurante Angélicos",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4412639377"
+  },
+  {
+    "name": "Colonial Gute Küche",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4438282690"
+  },
+  {
+    "name": "Pesque Truta NSA",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4488625369"
+  },
+  {
+    "name": "Copa 70",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4536678338"
+  },
+  {
+    "name": "Mozzafiatto Gastronomia",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4558867197"
+  },
+  {
+    "name": "Império das Pizzas",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4560097022"
+  },
+  {
+    "name": "Pizzaria do Fritz",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/4562748979"
+  },
+  {
+    "name": "La Fontana",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4562751655"
+  },
+  {
+    "name": "Volksbar Joinville",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4567623192"
+  },
+  {
+    "name": "Restaurante do SESC",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/4649563357"
+  },
+  {
+    "name": "Tokiomaki",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/5017193825"
+  },
+  {
+    "name": "Churrascaria Baby Búfalo",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/5044862838"
+  },
+  {
+    "name": "Restaurante e Petisqueira do Paulinho",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/5075669421"
+  },
+  {
+    "name": "Graça Lanches",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/5105388322"
+  },
+  {
+    "name": "Restaurante do Caminhoneiro",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7155122924"
+  },
+  {
+    "name": "Joigrill",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7156972285"
+  },
+  {
+    "name": "Toscana's",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7156972286"
+  },
+  {
+    "name": "Sushi'n'Roll",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7159714366"
+  },
+  {
+    "name": "Grün Wald",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7159754517"
+  },
+  {
+    "name": "Mari's Restaurante",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/7178403017"
+  },
+  {
+    "name": "Opa Bier Sanos Dumont",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/10971926068"
+  },
+  {
+    "name": "Bella Pizza",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "node/11292788846"
+  },
+  {
+    "name": "Primo Fratelli",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/12215861490"
+  },
+  {
+    "name": "Didge Steakhouse Pub",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/12215861499"
+  },
+  {
+    "name": "Sítio do Brema",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/12766583001"
+  },
+  {
+    "name": "Kimi Sushi",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/12985725040"
+  },
+  {
+    "name": "Kimi Express",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/12985735927"
+  },
+  {
+    "name": "Rei do Pastel",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13359801601"
+  },
+  {
+    "name": "Petisqueira Babitonga",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13609848001"
+  },
+  {
+    "name": "Restaurante e Lanchonete Maré Alta",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13614938428"
+  },
+  {
+    "name": "Restaurante e Petisqueira Mar & Brisa",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13614938433"
+  },
+  {
+    "name": "Petisqueira Estrela do Mar",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13614938437"
+  },
+  {
+    "name": "Alfredo SimplesMente",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13614938438"
+  },
+  {
+    "name": "Petisqueira Paddocks",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "node/13614938443"
+  },
+  {
+    "name": "Hôtel La Vinaigrerie",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/64906150"
+  },
+  {
+    "name": "Le Grand Pont",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/64906674"
+  },
+  {
+    "name": "Café & Restaurante Pão com Banha",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/257148119"
+  },
+  {
+    "name": "Restaurante Cézar Refeições",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/257148125"
+  },
+  {
+    "name": "Restaurante Popular Herbert José de Souza",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/258699485"
+  },
+  {
+    "name": "Restaurante e Petisqueira Dourados",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/260550568"
+  },
+  {
+    "name": "Petisqueira Amadeu",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/261988073"
+  },
+  {
+    "name": "Mister Abass",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/265058582"
+  },
+  {
+    "name": "Tempeiro Crioulo",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/267118110"
+  },
+  {
+    "name": "Pizza Bramasole",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "way/271243472"
+  },
+  {
+    "name": "Restaurante e Lanchonete Moacir",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/271700684"
+  },
+  {
+    "name": "Santo Galeto",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/276920921"
+  },
+  {
+    "name": "Restaurante Virado no Alho",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/277448145"
+  },
+  {
+    "name": "Churrascaria Buzzi",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/277478893"
+  },
+  {
+    "name": "Rudnick",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/337464878"
+  },
+  {
+    "name": "Restaurante Zandoná",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/356682881"
+  },
+  {
+    "name": "Smânia",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/356839070"
+  },
+  {
+    "name": "Max Moppi Restaurant",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/359348273"
+  },
+  {
+    "name": "Restaurante Hübener",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/359350901"
+  },
+  {
+    "name": "Chácara Saguaçu",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/360166128"
+  },
+  {
+    "name": "25 de Agosto",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/409322511"
+  },
+  {
+    "name": "Capitão do Mar",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/443524715"
+  },
+  {
+    "name": "Japa Drive",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/456081687"
+  },
+  {
+    "name": "Restaurante Formosa",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/456608818"
+  },
+  {
+    "name": "Leaves",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/457248078"
+  },
+  {
+    "name": "Pizzaria Baggio",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "way/457986501"
+  },
+  {
+    "name": "Casa do Capitão",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/458065612"
+  },
+  {
+    "name": "Churrascaria ADE Embraco",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/470072643"
+  },
+  {
+    "name": "Bavária",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/470072653"
+  },
+  {
+    "name": "Ming Zhou",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/472442412"
+  },
+  {
+    "name": "Kodashi Sushi Bar",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/479877968"
+  },
+  {
+    "name": "Villarejo",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/512686006"
+  },
+  {
+    "name": "Restaurante Angélicos",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/515706390"
+  },
+  {
+    "name": "Restaurante Escola",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/552687038"
+  },
+  {
+    "name": "Restaurante e Pizzaria do Nego",
+    "segment": "Pizzarias",
+    "source": "osm",
+    "osmId": "way/681441324"
+  },
+  {
+    "name": "Hosu Sushi",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/710768653"
+  },
+  {
+    "name": "Zeit Biergarten",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/711269672"
+  },
+  {
+    "name": "Restaurante Popular Zilda Arns",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/754033791"
+  },
+  {
+    "name": "Grão Mestre Restaurante Café Bar",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/787226517"
+  },
+  {
+    "name": "Restaurante Pesque Pague Piraí",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/792536990"
+  },
+  {
+    "name": "Escola de Gastronomia Carême",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/798435601"
+  },
+  {
+    "name": "Poial Tropeiro",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/808557164"
+  },
+  {
+    "name": "Restaurante Pesque Pague Zoller",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/836122039"
+  },
+  {
+    "name": "Rio do Ouro",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/836122043"
+  },
+  {
+    "name": "O Guará",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/905829668"
+  },
+  {
+    "name": "Lagoa Pescados y Mariscos",
+    "segment": "Restaurantes",
+    "source": "osm",
+    "osmId": "way/918694165"
+  }
+]
