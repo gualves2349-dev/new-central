@@ -27,7 +27,7 @@ Tenho um vídeo curto que mostra o funcionamento na prática. Posso enviar?
 ${BYE}`,
     wa3: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele encontra isso com facilidade ou depende de alguém da equipe para orientar?
+Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele consegue fazer isso sozinho ou depende de alguém da equipe?
 
 Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para o negócio de vocês. Para {tipo}, ela pode reunir {exemplos}.
 
@@ -163,7 +163,7 @@ Você continua marcando por eles quando precisar.`,
 export function variantFor(x) { if (VARIANTS[x?.waVariant]) return x.waVariant; let h = 0; for (const c of String(x?.id || x?.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Object.keys(VARIANTS)[h % 3]; }
 export const script = (settings, profile, kind) => { const v = settings.scripts?.[profile]?.[kind]; return typeof v === 'string' ? v : TEXTS[profile][kind]; };
 // O que a página pode reunir, por segmento.
-const EXAMPLES = {
+export const EXAMPLES = {
   Restaurantes: 'avaliação no Google, cardápio online, reservas, pedidos por delivery, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
   Pizzarias: 'pedidos por delivery, cardápio online, promoções da semana, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
   'Bares e barzinhos': 'programação da semana, reservas, cardápio online, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
@@ -174,7 +174,7 @@ const EXAMPLES = {
   outros: 'atendimento pelo WhatsApp, avaliação no Google, redes sociais como Instagram e Facebook, site, promoções, localização, entre outros',
 };
 // O que o cliente final costuma precisar, por segmento.
-const NEEDS = {
+export const NEEDS = {
   Restaurantes: 'encontrar as redes sociais, guardar o contato para reservas e delivery ou avaliar o atendimento no Google',
   Pizzarias: 'ver as promoções, guardar o contato para pedir em casa ou avaliar o atendimento no Google',
   'Bares e barzinhos': 'ver a programação, reservar uma mesa ou avaliar o atendimento no Google',
@@ -185,13 +185,15 @@ const NEEDS = {
   outros: 'falar com vocês pelo WhatsApp, encontrar as redes sociais ou avaliar o atendimento no Google',
 };
 const TYPE = { Restaurantes: 'restaurantes', Pizzarias: 'pizzarias', 'Bares e barzinhos': 'bares', Lanchonetes: 'lanchonetes', Cafeterias: 'cafeterias', Panificadoras: 'padarias', 'Lojas em geral': 'lojas' };
+/** Texto do segmento: o que o usuário editou em Configurações ou, se não editou, o sugerido. */
+export const segmentText = (settings, seg, kind) => { const v = settings.segments?.[seg]?.[kind]; return typeof v === 'string' && v.trim() ? v.trim() : kind === 'needs' ? NEEDS[seg] || NEEDS.outros : EXAMPLES[seg] || EXAMPLES.outros; };
 const PLACE = { Restaurantes: 'a mesa ou o porta-guardanapo', Pizzarias: 'a mesa ou o porta-guardanapo', 'Bares e barzinhos': 'a mesa ou o balcão', Lanchonetes: 'a mesa ou o balcão', Cafeterias: 'a mesa ou o balcão', Panificadoras: 'o balcão ou as mesas' };
 export function fill(t, x, settings = {}, now = new Date()) {
   const h = now.getHours(), me = String(settings.me || 'Gustavo').trim(), agenda = leadProfile(x || {}) === 'agenda';
   const brand = agenda ? 'do SimpliAgenda' : `da ${String(settings.brand || 'NFC QR Code').trim()}`, user = String(settings.instagram ?? 'adesivo_nfcqrcode').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
   if (!user) t = t.split('\n\n').filter(b => !b.includes('{instagram}')).join('\n\n'); // sem Instagram, a frase some inteira
   const prices = [...(settings.prices || [])].map(p => p.min > 1 ? p : { ...p, min: 5 }).sort((a, b) => a.min - b.min).map(p => `• ${p.min} adesivos: ${brl(p.min * p.price)} (${brl(p.price)} cada)`).join('\n');
-  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: `Meu nome é ${me}, sou ${brand}.`, exemplos: EXAMPLES[x?.segment] || EXAMPLES.outros, necessidades: NEEDS[x?.segment] || NEEDS.outros, periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://instagram.com/${user}`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
+  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: `Meu nome é ${me}, sou ${brand}.`, exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://instagram.com/${user}`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
 /** Resultado de cada versão: quantas foram enviadas e quantas viraram aceite. */

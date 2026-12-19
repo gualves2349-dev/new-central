@@ -91,3 +91,8 @@ test('exemplos mudam por segmento e o tom não volta a ser informal',()=>{
  const seen=new Set();for(const seg of [...R.NFC_SEGMENTS,'Outro'])seen.add(fill(TEXTS.nfc.wa1,{name:'X',segment:seg},S));assert.equal(seen.size,R.NFC_SEGMENTS.length+1);
  for(const k of ['wa1','wa2','wa3','retorno','modelos','proposta','previa','ligacao'])assert.ok(!/uns adesivos|videozinho|te mand|🙂|^Oi/i.test(TEXTS.nfc[k]),k);
 });
+test('exemplos editados entram na mensagem e voltar ao sugerido funciona',()=>{
+ const c={...S,segments:{Restaurantes:{needs:'PRECISA X',examples:'REÚNE Y'},Pizzarias:{needs:null,examples:null}}};
+ const t=fill(TEXTS.nfc.wa3,{name:'X',segment:'Restaurantes'},c);assert.match(t,/PRECISA X/);assert.match(t,/REÚNE Y/);
+ assert.equal(fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},c),fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},S));
+});

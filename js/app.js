@@ -1,6 +1,6 @@
 import * as R from './regras.js';
 import { connect, newId } from './dados.js';
-import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results } from './roteiros.js';
+import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText } from './roteiros.js';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -15,7 +15,7 @@ let db, user = null, stopWatch = null, loaded = false, filling = false, aiReady 
 let all = [], raw = [], base = [], removed = 0, baseInfo = '', baseError = '';
 let settings = { ...structuredClone(R.DEFAULTS), ...store.get(CFG, {}) };
 const ui = { view: 'hoje', tab: 'fila', focus: null, script: null, status: 'todos', q: '', seg: 'todos', show: 50, sel: new Set(),
-  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'wa1', busy: false, sent: null, list: false, pick: {}, cards: [] };
+  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'wa1', busy: false, sent: null, list: false, pick: {}, cards: [], open: new Set(), eseg: 'Restaurantes', dirty: false };
 let profile = localStorage.getItem('cvia-profile') === 'agenda' ? 'agenda' : 'nfc';
 const today = () => R.dayKey();
 const mine = () => all.filter(x => R.leadProfile(x) === profile);
@@ -139,7 +139,7 @@ const PHOTOS = [['foto-redondo.png', 'Redondo'], ['foto-retangular.png', 'Retang
 const svg = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = { hoje: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), clientes: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), buscar: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), pedidos: svg('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'), mais: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>') };
 function viewMore() {
-  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Roteiros</span><span class="cs">Mensagens e qual converte mais</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Meta, preços e seu nome</span></button><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
+  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Roteiros</span><span class="cs">Qual versão converte mais</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
 }
 function viewToday() {
   const s = R.dayStats(mine(), settings, today()), q = queue(), pend = q.filter(x => !R.handled(x, today())), done = q.filter(x => R.handled(x, today())), due = R.dueReturns(mine(), today());
@@ -237,19 +237,32 @@ function viewOrders() {
   return `<header class="top"><div><h1>Pedidos</h1><p>Da venda até a entrega, para não esquecer nenhuma etapa.</p></div></header>${open.length ? `<div class="orders">${open.map(x => { const q = Number(x.quantity) || 0, t = Math.min(Number(x.tagsDone) || 0, q || 1e9); return `<article class="order"><h2>${esc(x.name)}</h2><p>${q ? plural(q, 'adesivo', 'adesivos') : 'Quantidade não informada'}${x.closedValue ? ` · ${R.brl(x.closedValue)}` : ''}</p><ul>${STEPS.map(([k, l]) => `<li><label class="ck"><input type="checkbox" data-step="${k}" data-id="${esc(x.id)}" ${x.production?.[k] ? 'checked' : ''}>${l}</label></li>`).join('')}</ul>${q ? `<div class="tags"><span>Tags gravadas: <b>${t}</b> de ${q}</span><button class="btn sm" data-tag="-1" data-id="${esc(x.id)}" ${t ? '' : 'disabled'} aria-label="Tirar uma tag">−</button><button class="btn sm" data-tag="1" data-id="${esc(x.id)}" ${t < q ? '' : 'disabled'} aria-label="Somar uma tag">+</button></div>` : ''}</article>`; }).join('')}</div>` : '<div class="empty"><p>Nenhum pedido em andamento. Quando você marcar “Fechou venda”, ele aparece aqui.</p></div>'}${done.length ? `<p class="hint">${plural(done.length, 'pedido entregue', 'pedidos entregues')}.</p>` : ''}`;
 }
 const EX = () => ({ name: 'Cantina Exemplo', segment: segs()[0] });
+const msgNames = () => ({ ...VARIANTS, ...Object.fromEntries(Object.entries(KINDS).filter(([i]) => i !== 'whatsapp')) });
+const editor2 = () => { const k = ui.rkind, t = script(settings, profile, k); return `<label>Mensagem<select id="rkind">${Object.entries(msgNames()).map(([i, l]) => `<option value="${i}" ${k === i ? 'selected' : ''}>${VARIANTS[i] ? 'Primeira mensagem ' : ''}${l}</option>`).join('')}</select></label>
+  <div class="two"><div><label>Texto<textarea id="rtext" rows="14">${esc(t)}</textarea></label><p class="hint">Preenche sozinho: ${TAGS}</p><div class="row"><button type="button" class="btn gold" data-act="rsave">Salvar mensagem</button><button type="button" class="btn" data-act="rreset">Voltar ao texto sugerido</button></div></div><div><h3>Como fica</h3><pre id="rprev">${esc(fill(t, EX(), settings))}</pre></div></div>`; };
 function viewScripts() {
-  const k = ui.rkind, res = results(mine()), any = res.some(r => r.sent), names = { ...VARIANTS, ...Object.fromEntries(Object.entries(KINDS).filter(([i]) => i !== 'whatsapp')) };
+  const res = results(mine()), any = res.some(r => r.sent);
   return `<header class="top"><div><h1>Roteiros</h1><p>A primeira mensagem tem três versões. A Central alterna entre elas e mostra qual traz mais interessados.</p></div></header>
   ${any ? `<div class="scroll vres"><table><thead><tr><th>Versão</th><th class="n">Enviadas</th><th class="n">Interessados</th><th class="n">Vendas</th></tr></thead><tbody>${res.map(r => `<tr><td>${VARIANTS[r.k]}</td><td class="n">${r.sent}</td><td class="n">${r.ok}${r.sent >= 10 ? ` (${Math.round(r.ok / r.sent * 100)}%)` : ''}</td><td class="n">${r.sold}</td></tr>`).join('')}</tbody></table></div><p class="hint">${res.every(r => r.sent >= 30) ? 'Já dá para comparar.' : 'Espere umas 30 mensagens de cada versão antes de concluir qual é melhor.'}</p>` : ''}
-  <div class="tabs">${Object.entries(names).map(([i, l]) => `<button data-rkind="${i}" aria-pressed="${k === i}">${l}</button>`).join('')}</div>
-  <div class="two"><div><label for="rtext">Texto</label><textarea id="rtext" rows="16">${esc(script(settings, profile, k))}</textarea><p class="hint">Preenche sozinho: ${TAGS}</p><div class="row"><button class="btn gold" data-act="rsave">Salvar roteiro</button><button class="btn" data-act="rreset">Voltar ao texto sugerido</button></div></div><div><h3>Como fica</h3><pre id="rprev">${esc(fill(script(settings, profile, k), EX(), settings))}</pre></div></div>`;
+  ${editor2()}`;
 }
+const sec = (id, title, sub, html) => `<details class="sec" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span></summary><div class="in">${html}</div></details>`;
+const exPreview = () => fill(script(settings, profile, 'wa3'), { name: 'Exemplo', segment: ui.eseg }, { ...settings, segments: { ...settings.segments, [ui.eseg]: { needs: $('#eneeds')?.value ?? segmentText(settings, ui.eseg, 'needs'), examples: $('#eexamples')?.value ?? segmentText(settings, ui.eseg, 'examples') } } });
 function viewConfig() {
-  return `<header class="top"><h1>Configurações</h1></header><form id="cfg" class="cfg"><fieldset><legend>Como você se apresenta</legend><div class="grid"><label>Seu nome<input name="me" maxlength="60" autocomplete="given-name" value="${esc(settings.me || 'Gustavo')}"></label><label>Nome do negócio<input name="brand" maxlength="60" value="${esc(settings.brand || 'NFC QR Code')}"></label><label>Instagram<input name="instagram" maxlength="120" autocapitalize="none" placeholder="@seuperfil" value="${esc(settings.instagram ?? 'adesivo_nfcqrcode')}"></label></div><p class="hint">O Instagram entra na mensagem de Modelos. Sem ele, a frase não aparece.</p></fieldset><fieldset><legend>Meta do dia</legend><div class="grid"><label>Vendas por dia<input name="goal" type="number" min="1" max="50" value="${settings.goal}"></label><label>Empresas por lote<input name="batch" type="number" min="1" max="20" value="${settings.batch}"></label><label>Máximo de abordagens por dia<input name="cap" type="number" min="1" max="100" value="${settings.cap}"></label></div><p class="hint">Quando você terminar o lote sem bater a meta de interessados, entra outro, até o máximo do dia.</p></fieldset>
-  ${profile === 'nfc' ? `<fieldset><legend>Preço por adesivo</legend><div class="prices">${settings.prices.map((p, i) => `<div class="grid"><label>A partir de<input name="min${i}" type="number" min="1" value="${p.min}" ${i ? '' : 'readonly'}></label><label>Valor unitário (R$)<input name="price${i}" type="number" min="0" step="0.01" value="${p.price}"></label></div>`).join('')}</div><label>Simular quantidade<input id="sim" type="number" min="1" value="${ui.sim || 45}"></label><div class="calc" id="simout">${quoteHtml(ui.sim || 45, R.quote(ui.sim || 45, settings.prices))}</div></fieldset>` : ''}
-  <fieldset><legend>Já são clientes</legend><label>Um nome por linha. Eles não entram na fila.<textarea name="clients" rows="4">${esc(settings.clients.join('\n'))}</textarea></label></fieldset>
-  <div class="row"><button class="btn gold">Salvar configurações</button></div></form>
-  <fieldset class="cfg"><legend>Cópia de segurança</legend><div class="row"><button class="btn" data-act="backup">Baixar todos os clientes</button></div></fieldset>`;
+  const nfc = profile === 'nfc';
+  document.querySelectorAll('details.sec').forEach(d => d.open ? ui.open.add(d.dataset.sec) : ui.open.delete(d.dataset.sec));
+  return `<header class="top"><h1>Configurações</h1></header><div class="cfg">
+  ${sec('msg', 'Mensagens', 'Textos das versões A, B, C e das outras etapas', editor2())}
+  ${nfc ? sec('ex', 'Exemplos por segmento', 'O que muda na mensagem para restaurante, loja, padaria…', `<div id="ex"><label>Segmento<select id="eseg">${R.NFC_SEGMENTS.map(v => `<option ${v === ui.eseg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+    <label>Quando o cliente precisa…<textarea id="eneeds" rows="3">${esc(segmentText(settings, ui.eseg, 'needs'))}</textarea></label><label>A página pode reunir…<textarea id="eexamples" rows="4">${esc(segmentText(settings, ui.eseg, 'examples'))}</textarea></label>
+    <div class="row"><button type="button" class="btn gold" data-act="esave">Salvar exemplos</button><button type="button" class="btn" data-act="ereset">Voltar ao sugerido</button></div></div><div><h3>Como fica na versão C</h3><pre id="eprev">${esc(fill(script(settings, profile, 'wa3'), { name: 'Exemplo', segment: ui.eseg }, settings))}</pre></div>`) : ''}
+  <form id="cfg">
+  ${sec('eu', 'Como você se apresenta', 'Nome, negócio e Instagram', `<div class="grid"><label>Seu nome<input name="me" maxlength="60" autocomplete="given-name" value="${esc(settings.me || 'Gustavo')}"></label><label>Nome do negócio<input name="brand" maxlength="60" value="${esc(settings.brand || 'NFC QR Code')}"></label><label>Instagram<input name="instagram" maxlength="120" autocapitalize="none" placeholder="@seuperfil" value="${esc(settings.instagram ?? 'adesivo_nfcqrcode')}"></label></div><p class="hint">O Instagram entra na mensagem de Modelos. Sem ele, a frase não aparece.</p><div class="row"><button class="btn gold">Salvar</button></div>`)}
+  ${sec('meta', 'Meta do dia', `${settings.goal} vendas, lotes de ${settings.batch}`, `<div class="grid"><label>Vendas por dia<input name="goal" type="number" min="1" max="50" value="${settings.goal}"></label><label>Empresas por lote<input name="batch" type="number" min="1" max="20" value="${settings.batch}"></label><label>Máximo de abordagens por dia<input name="cap" type="number" min="1" max="100" value="${settings.cap}"></label></div><p class="hint">Quando você terminar o lote sem bater a meta de interessados, entra outro, até o máximo do dia.</p><div class="row"><button class="btn gold">Salvar</button></div>`)}
+  ${nfc ? sec('preco', 'Preços', settings.prices.map(p => R.brl(p.price)).join(' / ') + ' por adesivo', `<div class="prices">${settings.prices.map((p, i) => `<div class="grid"><label>A partir de<input name="min${i}" type="number" min="1" value="${p.min}" ${i ? '' : 'readonly'}></label><label>Valor unitário (R$)<input name="price${i}" type="number" min="0" step="0.01" value="${p.price}"></label></div>`).join('')}</div><label>Simular quantidade<input id="sim" type="number" min="1" value="${ui.sim || 45}"></label><div class="calc" id="simout">${quoteHtml(ui.sim || 45, R.quote(ui.sim || 45, settings.prices))}</div><div class="row"><button class="btn gold">Salvar</button></div>`) : ''}
+  ${sec('cli', 'Já são clientes', 'Não entram na fila', `<label>Um nome por linha. Eles não entram na fila.<textarea name="clients" rows="4">${esc(settings.clients.join('\n'))}</textarea></label><div class="row"><button class="btn gold">Salvar</button></div>`)}
+  </form>
+  ${sec('bkp', 'Cópia de segurança', 'Baixar todos os clientes', `<div class="row"><button class="btn" data-act="backup">Baixar todos os clientes</button></div>`)}</div>`;
 }
 
 /* ---------- ficha ---------- */
@@ -342,8 +355,10 @@ wa: () => {
   seldel: () => { const l = [...ui.sel].map(byId).filter(Boolean); if (confirm(`Excluir ${plural(l.length, 'empresa', 'empresas')} definitivamente? Não dá para desfazer.`)) guard(async () => { for (const x of l) { await db.remove(x.id); ui.sel.delete(x.id); } toast('Empresas excluídas.'); }); },
   btoday: () => chosen(true), badd: () => chosen(false),
   refresh: async () => { ui.refreshing = true; render(); try { const r = await fetch('api/overture/search?refresh=true'); const j = await r.json(); if (!r.ok) throw Error(j.detail); const old = baseInfo; await loadBase(); toast(old === baseInfo ? 'Não veio base nova agora. A atual continua valendo.' : 'Base atualizada.'); } catch (e) { toast('Não consegui atualizar agora. A base atual continua valendo.'); console.error(e); } ui.refreshing = false; render(); },
-  rsave: () => { const s = structuredClone(settings.scripts || {}); (s[profile] ||= {})[ui.rkind] = $('#rtext').value; saveSettings({ scripts: s }); },
-  rreset: () => { const s = structuredClone(settings.scripts || {}); (s[profile] ||= {})[ui.rkind] = TEXTS[profile][ui.rkind]; saveSettings({ scripts: s }); render(); },
+rsave: async () => { ui.dirty = false; await saveScript($('#rtext').value); render(); },
+  rreset: async () => { ui.dirty = false; await saveScript(null); render(); },
+  esave: async () => { const needs = $('#eneeds').value.trim(), examples = $('#eexamples').value.trim(); if (!needs || !examples) return toast('Preencha os dois campos.'); ui.dirty = false; await saveSettings({ segments: { ...settings.segments, [ui.eseg]: { needs, examples } } }); render(); },
+  ereset: async () => { ui.dirty = false; await saveSettings({ segments: { ...settings.segments, [ui.eseg]: { needs: null, examples: null } } }); render(); },
 };
 function step(d) { const i = ui.cards.indexOf(ui.focus) + d; if (ui.cards[i]) { ui.focus = ui.cards[i]; ui.script = null; render(); } }
 /** No celular, ao voltar do WhatsApp, pergunta na hora como foi. */
@@ -354,27 +369,33 @@ function askSent() {
 }
 let left = false;
 document.addEventListener('visibilitychange', () => { if (document.hidden) left = !!ui.sent && touch; else if (left) { left = false; setTimeout(askSent, 250); } });
+const saveScript = v => { const a = structuredClone(settings.scripts || {}); (a[profile] ||= {})[ui.rkind] = v; return saveSettings({ scripts: a }); };
 async function swap(patch, text) { const x = byId(ui.focus); if (!x) return; const before = { status: R.statusOf(x), nextFollowUp: x.nextFollowUp ?? null, queueDate: x.queueDate ?? null }; if (await guard(async () => { await db.update(x.id, patch); return true; })) { toast(`${x.name} ${text}.`, () => guard(() => db.update(x.id, before))); topUp(1); } }
 function doOutcome(k) { const id = ui.focus; if (!id) return; k === 'fechou' ? askSale(id) : k === 'aceitou' || k === 'aguardando' ? askDate(id, k) : register(id, k); }
 
 document.addEventListener('click', e => {
   const wm = e.target.closest('[data-wame]'); if (wm) { const x = byId(ui.focus); wm.href = `https://wa.me/55${waNumber(x)}?text=${encodeURIComponent($('#msg').value)}`; Object.assign(ui, { sent: x.id, sentKind: ui.script || kindFor(x), sentVariant: variant(x) }); return; }
   const b = e.target.closest('[data-go],[data-tab],[data-focus],[data-script],[data-out],[data-act],[data-edit],[data-status],[data-rkind],[data-tag]'); if (!b || b.disabled) return; const d = b.dataset;
-  if (d.go) { ui.view = d.go; render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); }
+  if (d.go && ui.dirty && !confirm('Você ainda não salvou o texto. Sair mesmo assim?')) return;
+  if (d.go) { ui.dirty = false; ui.view = d.go; render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (d.tab) { Object.assign(ui, { tab: d.tab, focus: null, script: null, list: false }); render(); } else if (d.focus) { ui.focus = d.focus; ui.script = null; ui.list = false; render(); if (phone()) scrollTo(0, 0); }
   else if (d.script) { ui.script = d.script; render(); } else if (d.out) doOutcome(d.out); else if (d.edit) editor(d.edit);
   else if (d.status) { ui.status = d.status; ui.show = 50; render(); } else if (d.rkind) { ui.rkind = d.rkind; render(); }
   else if (d.tag) { const x = byId(d.id); guard(() => db.update(x.id, { tagsDone: Math.max(0, (Number(x.tagsDone) || 0) + Number(d.tag)) })); }
   else if (d.act) ACT[d.act]?.(e, b);
 });
+document.addEventListener('toggle', e => { const k = e.target.dataset?.sec; if (k) e.target.open ? ui.open.add(k) : ui.open.delete(k); }, true);
 let typing;
 document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'q' || t.id === 'bq') { ui[t.id] = t.value; ui.show = ui.bshow = 50; clearTimeout(typing); typing = setTimeout(render, 160); }
+  if (['rtext', 'eneeds', 'eexamples'].includes(t.id)) ui.dirty = true;
+  if (['eneeds', 'eexamples'].includes(t.id)) $('#eprev').textContent = exPreview();
   if (t.id === 'rtext') $('#rprev').textContent = fill(t.value, EX(), settings);
   if (t.id === 'sim' && Number(t.value) > 0) { ui.sim = Number(t.value); $('#simout').innerHTML = quoteHtml(ui.sim, R.quote(ui.sim, settings.prices)); }
 });
 document.addEventListener('change', e => { const t = e.target, d = t.dataset;
   if (d.sel) { t.checked ? ui.sel.add(d.sel) : ui.sel.delete(d.sel); render(); } if (d.bsel) { t.checked ? ui.bsel.add(d.bsel) : ui.bsel.delete(d.bsel); render(); }
+  if (t.id === 'rkind' || t.id === 'eseg') { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) { t.value = ui[t.id]; return; } ui.dirty = false; ui[t.id] = t.value; render(); }
   if (t.id === 'variant') { ui.pick[ui.focus] = t.value; render(); }
   if (['seg', 'bseg'].includes(t.id)) { ui[t.id] = t.value; render(); } if (['bphone', 'bnew', 'bunits'].includes(t.id)) { ui[t.id] = t.checked; render(); }
   if (t.id === 'csv' && t.files[0]) guard(() => importCSV(t.files[0]));
@@ -401,8 +422,8 @@ try {
     render(); await Promise.all([raw.length ? null : loadBase(), db.config().then(c => { if (c) settings = { ...structuredClone(R.DEFAULTS), ...c }; }).catch(e => console.warn('Configuração local em uso', e))]);
     if (user !== u) return;
     let first = true;
-    stopWatch = db.watch(rows => { all = rows; loaded = true; const a = document.activeElement; if (a?.matches?.('#msg,#rtext,#cfg *')) return void (pendingRender = true); render(); if (first) { first = false; topUp(); } }, e => toast(explain(e)));
+    stopWatch = db.watch(rows => { all = rows; loaded = true; const a = document.activeElement; if (a?.matches?.('#msg,#rtext,#cfg *,#ex *')) return void (pendingRender = true); render(); if (first) { first = false; topUp(); } }, e => toast(explain(e)));
   });
 } catch (e) { $('#login').hidden = false; $('#loginMsg').textContent = 'Não consegui carregar o Firebase. Confira a internet e atualize a página.'; console.error(e); }
 let pendingRender = false;
-document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !document.activeElement?.matches?.('#msg,#rtext,#cfg *')) { pendingRender = false; render(); } }, 150));
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender && !document.activeElement?.matches?.('#msg,#rtext,#cfg *,#ex *')) { pendingRender = false; render(); } }, 150));
