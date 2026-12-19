@@ -10,6 +10,7 @@ const phone = () => matchMedia('(max-width:900px)').matches, touch = matchMedia(
 async function copy(text) { try { await navigator.clipboard.writeText(text); } catch { const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0'; document.body.append(t); t.select(); document.execCommand('copy'); t.remove(); } }
 const demo = new URLSearchParams(location.search).has('exemplo');
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* cheio ou bloqueado */ } } };
+const PEND = demo ? 'cvia-enviando-exemplo' : 'cvia-enviando';
 const CFG = demo ? 'cvia8-exemplo' : 'cvia8-config';
 
 let db, user = null, stopWatch = null, loaded = false, filling = false, aiReady = false;
@@ -89,7 +90,7 @@ async function register(id, kind, extra) {
   const pending = queue().filter(y => !R.handled(y, today()) && y.id !== id);
   ui.busy = true;
   const ok = await guard(async () => { await db.update(id, patch); return true; });
-  ui.busy = false; if (!ok) return; ui.sent = null; ui.script = null; ui.attSent = false;
+  ui.busy = false; if (!ok) return; if (ui.sent === id) store.set(PEND, null); ui.sent = null; ui.script = null; ui.attSent = false;
   const nextK = step && chained(x, step), stay = nextK && extra?.stay !== false; ui.hold = stay ? id : null;
   if (stay) { ui.focus = id; ui.script = nextK; render(); if (phone()) scrollTo(0, 0); }
   else if (ui.view === 'hoje') { ui.focus = ui.tab === 'fila' ? pending[0]?.id || null : null; render(); }
@@ -146,7 +147,7 @@ const themeNow = () => { try { return localStorage.getItem('cvia-tema') || 'auto
 const themePick = () => `<div class="theme" role="group" aria-label="Aparência">${[['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themeNow() === k}">${l}</button>`).join('')}</div>`;
 document.addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (!b) return; try { localStorage.setItem('cvia-tema', b.dataset.themeSet); } catch { /* sem armazenamento */ } window.applyTheme(b.dataset.themeSet); document.querySelectorAll('[data-theme-set]').forEach(x => x.setAttribute('aria-pressed', x.dataset.themeSet === b.dataset.themeSet)); });
 function viewMore() {
-  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Resultados</span><span class="cs">Quantos chegaram em cada etapa</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><div class="box"><span class="cn">Aparência</span>${themePick()}</div><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
+  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Resultados</span><span class="cs">Quantos chegaram em cada etapa</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><div class="box"><span class="cn">Aparência</span>${themePick()}</div><button class="card ${profile === 'nfc' ? 'desk' : ''}" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
 }
 function viewToday() {
   const s = R.dayStats(mine(), settings, today()), q = queue(), pend = q.filter(x => !R.handled(x, today())), done = q.filter(x => R.handled(x, today())), due = R.dueReturns(mine(), today());
@@ -180,7 +181,7 @@ const thumb = a => a.type.startsWith('image/') ? `<img src="${esc(a.src)}" alt="
 /** Anexos de uma mensagem: no cartão do cliente servem para enviar; em Configurações, para trocar. */
 function attBox(k, edit) {
   const l = AX.list(profile, k), want = k === 'e3' ? 'Anexar vídeo' : k === 'e4' ? 'Anexar fotos' : 'Anexar arquivo';
-  return `<div class="photo atts" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V. Vídeos e arquivos são baixados.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
+  return `<div class="photo atts ${l.length || edit ? '' : 'desk'}" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V. Vídeos e arquivos são baixados.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
   <div class="row">${l.length && !edit && touch ? `<button type="button" class="btn" data-act="attall">Enviar anexos (${l.length})</button>` : ''}${edit || !l.length ? `<label class="btn sm file">${want}<input type="file" data-att multiple accept="${k === 'e3' ? 'video/*' : 'image/*,video/*,application/pdf'}"></label>` : ''}</div>${edit ? '<p class="hint">O arquivo fica guardado só neste aparelho. Para usar no celular e no computador, anexe nos dois.</p>' : ''}</div>`;
 }
 const redrawAtt = () => document.querySelectorAll('.atts').forEach(d => { d.outerHTML = attBox(d.dataset.k, !!d.dataset.ed); });
@@ -206,12 +207,12 @@ function focus(x) {
   <ul class="why">${e.why.slice(1).map(w => `<li>${esc(w)}</li>`).join('')}${x.attempts ? `<li>${plural(x.attempts, 'contato anterior', 'contatos anteriores')}</li>` : ''}</ul>
   ${x.notes ? `<p class="notes">${esc(x.notes)}</p>` : ''}
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
-  ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" ${stepsDone(x).includes(k) ? `class="ok" disabled title="Já enviada para esta empresa"` : ''}><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}<label class="vr">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
+  ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" ${stepsDone(x).includes(k) ? `class="ok" disabled title="Já enviada para esta empresa"` : ''}><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}${STEPS[kind] ? '' : `<h3 class="mob">${KINDS[kind]}</h3>`}<label class="vr desk">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
   ${kind === 'whatsapp' ? `<label class="vr">Versão da mensagem<select id="variant">${Object.entries(VARIANTS).map(([k, l]) => `<option value="${k}" ${k === vk ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
   ${kind === 'objecoes' ? objList(text, tel) : `<textarea id="msg" aria-label="Roteiro: ${KINDS[kind] || STEPS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
   <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>`}
   ${SENDABLE.has(kind) ? attBox(attKey(x, kind)) : ''}
-  </div><div class="fside"><h3>Como foi?</h3><div class="outs">${OUT.map(([k, l, n]) => `<button class="out o-${k}" data-out="${k}"><kbd>${n}</kbd>${l}</button>`).join('')}</div>
+  </div><div class="fside desk"><h3>Como foi?</h3><div class="outs">${OUT.map(([k, l, n]) => `<button class="out o-${k}" data-out="${k}"><kbd>${n}</kbd>${l}</button>`).join('')}</div>
   <p class="links"><button class="link" data-act="client">Já é meu cliente</button><button class="link" data-act="discard">Não serve, trocar por outra</button></p>
   <p class="links">${tel ? `<a href="https://wa.me/55${waNumber(x) || tel}" data-wame target="_blank" rel="noopener">Não abriu? Usar o WhatsApp Web</a>` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent(g)}" target="_blank" rel="noopener">Procurar no Google</a>${x.address || x.lat ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, 'Joinville'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Ver no mapa</a>` : ''}${/^https?:/i.test(x.website || '') ? `<a href="${esc(x.website)}" target="_blank" rel="noopener">Site</a>` : ''}<button class="link" data-edit="${esc(x.id)}">Editar dados</button></p></div></article>`;
 }
@@ -230,7 +231,7 @@ const segs = () => profile === 'agenda' ? R.AGENDA_SEGMENTS : R.NFC_SEGMENTS;
 const segSelect = (id, v) => `<select id="${id}" aria-label="Segmento"><option value="todos">Todos os segmentos</option>${segs().map(s => `<option ${v === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`;
 function viewClients() {
   const rows = clientRows(), n = ui.sel.size;
-  return `<header class="top"><div><h1>Clientes</h1><p>${plural(mine().length, 'empresa cadastrada', 'empresas cadastradas')}</p></div><div class="row"><button class="btn" data-act="export">Baixar planilha</button><button class="btn gold" data-act="new">Adicionar empresa</button></div></header>
+  return `<header class="top"><div><h1>Clientes</h1><p>${plural(mine().length, 'empresa cadastrada', 'empresas cadastradas')}</p></div><div class="row"><button class="btn desk" data-act="export">Baixar planilha</button><button class="btn gold" data-act="new">Adicionar empresa</button></div></header>
   <div class="chips">${FILTERS.map(([k, l, f]) => `<button data-status="${k}" aria-pressed="${ui.status === k}">${l} <b>${mine().filter(f).length}</b></button>`).join('')}</div>
   <div class="bar"><input id="q" type="search" placeholder="Buscar por nome, rua ou telefone" aria-label="Buscar clientes" value="${esc(ui.q)}">${segSelect('seg', ui.seg)}</div>
   ${n ? `<div class="batch"><b>${plural(n, 'selecionado', 'selecionados')}</b><button class="btn" data-act="seltoday">Pôr na fila de hoje</button><select id="batchStatus" aria-label="Mudar status"><option value="">Mudar status para…</option>${R.STATUSES.map(s => `<option value="${s}">${label(s)}</option>`).join('')}</select><button class="btn danger" data-act="seldel">Excluir</button><button class="link" data-act="selnone">Limpar seleção</button></div>` : ''}
@@ -379,6 +380,7 @@ wa: () => {
     if (stepsDone(x).includes(ui.script || kindFor(x))) return toast('Esta etapa já foi enviada para esta empresa.');
     const kind = ui.script || kindFor(x), alt = byStep(settings, profile) ? (k => SENDABLE.has(k) ? k : 'retorno')(kindFor(x)) : 'whatsapp', text = SENDABLE.has(kind) ? $('#msg').value : messageFor(x, alt);
     ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : alt; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
+    if (touch) store.set(PEND, { id: x.id, kind: ui.sentKind, variant: ui.sentVariant, at: Date.now() });
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
   },
 objsend: (_, b) => { location.href = `whatsapp://send?phone=55${waNumber(byId(ui.focus))}&text=${encodeURIComponent(b.closest('details').querySelector('textarea').value)}`; },
@@ -410,8 +412,14 @@ function askSent() {
   const k = ui.sentKind, next = chained(x, k), n = AX.list(profile, attKey(x, k)), share = n.length && !ui.attSent;
   openDialog(`<form method="dialog" class="sheet"><h2>Enviou para ${esc(R.shortName(x.name))}?</h2>${share ? `<button type="button" class="btn gold" id="sendAtt">Enviar ${plural(n.length, 'anexo', 'anexos')} agora</button><p class="hint">Escolha a mesma conversa. Ela estará no topo da lista do WhatsApp.</p>` : ''}
   ${next ? `<button class="btn ${share ? '' : 'gold'}" value="seguir">Sim, ir para ${next === 'e2' ? 'a pergunta' : 'as fotos'}</button>` : ''}<button class="btn ${share || next ? '' : 'gold'}" value="enviado">${next ? 'Sim, e passar para outra empresa' : 'Sim, mensagem enviada'}</button><button class="btn" value="semwhatsapp">Não tem WhatsApp</button><button class="btn" value="x">Ainda não enviei</button></form>`);
-  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado'); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); };
+  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado'); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); else if (v === 'x') store.set(PEND, null); };
   d.querySelector('#sendAtt')?.addEventListener('click', async () => { if (await shareAtt(n)) { left = false; if (d.open) { d.returnValue = ''; d.close(); } setTimeout(askSent, 300); } });
+}
+/** O celular às vezes fecha a página enquanto o WhatsApp está aberto: ao voltar, retoma a pergunta. */
+function resumeSent() {
+  const p = store.get(PEND, null), x = p && byId(p.id); if (!p || !touch) return;
+  if (!x || Date.now() - p.at > 12 * 36e5 || stepsDone(x).includes(p.kind)) return store.set(PEND, null);
+  Object.assign(ui, { sent: x.id, sentKind: p.kind, sentVariant: p.variant, focus: x.id, hold: x.id }); if (STEPS[p.kind]) ui.script = p.kind; render(); askSent();
 }
 let left = false;
 document.addEventListener('visibilitychange', () => { if (document.hidden) left = !!ui.sent && touch; else if (left) { left = false; setTimeout(askSent, 250); } });
@@ -474,7 +482,7 @@ try {
     if (user !== u) return;
     await AX.open(demo).catch(e => console.warn('Anexos indisponíveis', e)); if (user !== u) return;
     let first = true;
-    stopWatch = db.watch(rows => { all = rows; loaded = true; const a = document.activeElement; if (a?.matches?.('#msg,#rtext,#cfg *,#ex *')) return void (pendingRender = true); render(); if (first) { first = false; topUp(); } }, e => toast(explain(e)));
+    stopWatch = db.watch(rows => { all = rows; loaded = true; const a = document.activeElement; if (a?.matches?.('#msg,#rtext,#cfg *,#ex *')) return void (pendingRender = true); render(); if (first) { first = false; topUp(); resumeSent(); } }, e => toast(explain(e)));
   });
 } catch (e) { $('#login').hidden = false; $('#loginMsg').textContent = 'Não consegui carregar o Firebase. Confira a internet e atualize a página.'; console.error(e); }
 let pendingRender = false;
