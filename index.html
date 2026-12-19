@@ -1,6 +1,16 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1a33"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Central"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="manifest.json">
-<title>Central de Vendas IA</title><link rel="icon" type="image/png" href="icone.png"><link rel="stylesheet" href="app.css"></head>
+<title>Central de Vendas IA</title><link rel="icon" type="image/png" href="icone.png"><link rel="stylesheet" href="app.css"><script>
+// Ao abrir, confere se saiu versão nova; se saiu, troca os arquivos guardados no aparelho e recarrega uma vez.
+(async () => {
+  try {
+    const r = await fetch('versao.txt?' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim(); if (!/^[\d.]+$/.test(v) || localStorage.getItem('cvia-versao') === v) return;
+    const ok = await Promise.all([location.pathname, 'app.css', 'js/app.js', 'js/dados.js', 'js/regras.js', 'js/roteiros.js'].map(f => fetch(f, { cache: 'reload' }).then(x => x.ok)));
+    if (ok.every(Boolean)) { localStorage.setItem('cvia-versao', v); location.reload(); }
+  } catch { /* sem internet: segue com o que tem */ }
+})();
+</script></head>
 <body>
 <div id="login" class="login" hidden>
   <form id="loginForm" class="login-box">
