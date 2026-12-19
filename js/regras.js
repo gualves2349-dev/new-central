@@ -214,6 +214,7 @@ export function pickNext({ leads, base, settings, today, profile = 'nfc', n }) {
 
 /* ---------- resultado de um contato ---------- */
 export function outcome(lead, kind, today, extra = {}) {
+  if (kind === 'contatoerrado') return { wrongContact: true, status: 'Descartado', nextFollowUp: '' }; // o número é de outra pessoa ou empresa
   if (kind === 'semwhatsapp') return { noWhatsapp64: true, noWhatsappOn: today };
   const p = { lastContactOn: today, contactedOn: lead.contactedOn || today, attempts: (Number(lead.attempts) || 0) + 1 };
   const accept = () => { p.acceptedOn = lead.acceptedOn || today; };

@@ -129,3 +129,7 @@ test('nome da empresa nunca vai na mensagem, nem em texto editado',()=>{
  const c={'Olá, {empresa}! Tudo bem?':'Olá! Tudo bem?','Se fizer sentido para {empresa}, envio.':'Se fizer sentido para vocês, envio.','o cliente de {empresa} precisa':'o cliente de vocês precisa','hoje, em {empresa}, quem quer':'hoje, no negócio de vocês, quem quer','{empresa} pode usar':'O negócio de vocês pode usar','Conheci {empresa} ontem':'Conheci o negócio de vocês ontem','Olá, {periodo}, {empresa}!':'Olá, {periodo}!'};
  for(const [a,b] of Object.entries(c))assert.equal(noName(a),b);
 });
+test('contato errado sai da fila e não volta',()=>{
+ const x={...L({phone:'47999990000',queueDate:T}),...R.outcome(L(),'contatoerrado',T)};assert.ok(R.handled(x,T));assert.equal(R.dueReturns([x],'2099-01-01').length,0);
+ assert.ok(!R.pickNext({leads:[{...x,queueDate:null}],base:[],settings:S,today:T,n:5}).length);assert.equal(R.dayStats([x],S,T).contacted,0);
+});

@@ -80,7 +80,7 @@ async function saveSettings(patch) {
 }
 
 /* ---------- resultado do contato ---------- */
-const OUT = [['enviado', 'Mensagem enviada', '1'], ['semwhatsapp', 'Não tem WhatsApp', '2'], ['semresposta', 'Não atendeu', '3'], ['aguardando', 'Pediu para voltar depois', '4'], ['aceitou', 'Teve interesse', '5'], ['fechou', 'Fechou venda', '6'], ['seminteresse', 'Recusou', '7']];
+const OUT = [['enviado', 'Mensagem enviada', '1'], ['semwhatsapp', 'Não tem WhatsApp', '2'], ['semresposta', 'Não atendeu', '3'], ['aguardando', 'Pediu para voltar depois', '4'], ['aceitou', 'Teve interesse', '5'], ['fechou', 'Fechou venda', '6'], ['seminteresse', 'Recusou', '7'], ['contatoerrado', 'Contato não é da empresa', '8']];
 /** Mostra a mudança na hora e grava em seguida. Se o Firebase recusar, volta como estava. */
 function write(id, patch, before) {
   const apply = p => { all = all.map(y => y.id === id ? { ...y, ...p } : y); render(); };
@@ -142,7 +142,7 @@ const tierTag = x => { const e = R.evaluate(x, profile); return `<span class="ti
 const SLUG = { Novo: 'novo', 'Contato pendente': 'pend', 'Contato realizado': 'feito', 'Aguardando retorno': 'espera', Interessado: 'sim', Proposta: 'sim', Fechado: 'ok', 'Sem interesse': 'nao', Descartado: 'nao' };
 const LABEL = { 'Sem interesse': 'Recusou', 'Contato pendente': 'Não atendeu' };
 const label = s => LABEL[s] || s;
-const badge = x => x.noWhatsapp64 && R.statusOf(x) === 'Novo' ? '<span class="st nowa">Sem WhatsApp</span>' : `<span class="st ${SLUG[R.statusOf(x)]}">${esc(label(R.statusOf(x)))}</span>`;
+const badge = x => x.wrongContact ? '<span class="st nowa">Contato errado</span>' : x.noWhatsapp64 && R.statusOf(x) === 'Novo' ? '<span class="st nowa">Sem WhatsApp</span>' : `<span class="st ${SLUG[R.statusOf(x)]}">${esc(label(R.statusOf(x)))}</span>`;
 
 function render() {
   if (!user) return;
@@ -198,17 +198,30 @@ const thumb = a => a.type.startsWith('image/') ? `<img src="${esc(a.src)}" alt="
 function attBox(k, edit) {
   const l = AX.list(profile, k); if (!l.length && !edit) return ''; // anexar é só em Configurações
   const want = k === 'e3' ? 'Anexar vídeo' : k === 'e4' ? 'Anexar fotos' : 'Anexar arquivo';
-  return `<div class="photo atts" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V. Vídeos e arquivos são baixados.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
-  <div class="row">${l.length && !edit && touch ? `<button type="button" class="btn" data-act="attall">Enviar anexos (${l.length})</button>` : ''}${edit || !l.length ? `<label class="btn sm file">${want}<input type="file" data-att multiple accept="${k === 'e3' ? 'video/*' : 'image/*,video/*,application/pdf'}"></label>` : ''}</div>${edit ? '<p class="hint">O arquivo fica guardado só neste aparelho. Para usar no celular e no computador, anexe nos dois.</p>' : ''}</div>`;
+  return `<div class="photo atts" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Depois de abrir o WhatsApp, a Central mostra como enviar.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
+  <div class="row">${l.length && !edit && touch ? `<button type="button" class="btn" data-act="attall">Enviar anexos (${l.length})</button>` : ''}${edit || !l.length ? `<label class="btn sm file">${want}<input type="file" data-att multiple accept="${k === 'e3' ? 'video/*' : 'image/*,video/*,application/pdf'}"></label>` : ''}</div>${edit ? '<p class="hint">O arquivo fica guardado só neste aparelho. Para usar no celular e no computador, anexe nos dois.</p>' + (k === 'e3' ? '<p class="hint">Quer que o vídeo vá sozinho, sem anexar? Publique no Instagram ou no YouTube e cole o link no texto desta etapa.</p>' : '') : ''}</div>`;
 }
 const redrawAtt = () => document.querySelectorAll('.atts').forEach(d => { d.outerHTML = attBox(d.dataset.k, !!d.dataset.ed); });
+/** A área de transferência só aceita PNG; outros formatos são convertidos. */
+async function toPng(f) { if (f.type === 'image/png') return f; const b = await createImageBitmap(f), c = document.createElement('canvas'); c.width = b.width; c.height = b.height; c.getContext('2d').drawImage(b, 0, 0); return new Promise(r => c.toBlob(r, 'image/png')); }
+/** No computador o WhatsApp abre só com o texto: mostra na hora como mandar o anexo. */
+function askAttach(x, l) {
+  const img = a => a.type.startsWith('image/'), some = l.some(img), files = l.some(a => !img(a));
+  openDialog(`<form method="dialog"><h2>Falta enviar ${l.length > 1 ? 'os anexos' : 'o anexo'}</h2><p>O WhatsApp abre a conversa só com o texto. Envie o texto e depois:</p>
+    <div class="attlist">${l.map((a, i) => `<div>${thumb(a)}<span>${esc(a.name)}</span><button type="button" class="btn" data-n="${i}">${img(a) ? 'Copiar foto' : a.type.startsWith('video/') ? 'Baixar vídeo' : 'Baixar arquivo'}</button></div>`).join('')}</div>
+    <ul class="howto">${some ? '<li><b>Foto:</b> clique em Copiar foto, volte à conversa e cole com Ctrl+V.</li>' : ''}${files ? '<li><b>Vídeo ou arquivo:</b> clique em Baixar. Depois arraste o arquivo da pasta Downloads para dentro da conversa, ou use o botão de anexar do WhatsApp.</li>' : ''}</ul>
+    <div class="row end"><button class="btn" value="x">Ainda não enviei</button><button class="btn gold" value="ok">Enviei tudo</button></div></form>`, d => {
+    d.querySelectorAll('[data-n]').forEach(b => b.onclick = async () => { if (await shareAtt([l[b.dataset.n]])) b.textContent = img(l[b.dataset.n]) ? 'Copiada ✓' : 'Baixado ✓'; });
+    return () => register(x.id, 'enviado');
+  });
+}
 async function shareAtt(items) {
   try {
     const files = await Promise.all(items.map(AX.toFile));
     if (touch && navigator.canShare?.({ files })) { await navigator.share({ files }); ui.attSent = true; return true; }
-    if (!touch && files.length === 1 && files[0].type === 'image/png') { await navigator.clipboard.write([new ClipboardItem({ 'image/png': files[0] })]); toast('Foto copiada. Cole na conversa com Ctrl+V.'); return true; }
+    if (!touch && files.length === 1 && files[0].type.startsWith('image/')) { await navigator.clipboard.write([new ClipboardItem({ 'image/png': toPng(files[0]) })]); toast('Foto copiada. Cole na conversa com Ctrl+V.'); return true; }
     for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
-    toast(files.length > 1 ? 'Arquivos baixados. Anexe na conversa pelo clipe.' : 'Arquivo baixado. Anexe na conversa pelo clipe.');
+    toast(files.length > 1 ? 'Arquivos baixados. Anexe na conversa pelo clipe.' : 'Arquivo baixado. Arraste da pasta Downloads para a conversa.'); return true;
   } catch (e) { if (e.name !== 'AbortError') { console.error(e); toast('Não consegui abrir o compartilhamento. Tente um arquivo de cada vez.'); } }
   return false;
 }
@@ -220,7 +233,7 @@ function focus(x) {
   const tel = R.leadPhone(x), e = R.evaluate(x, profile), kind = ui.script || kindFor(x);
   const vk = variant(x), text = messageFor(x, kind), at = ui.cards.indexOf(x.id);
   const g = [x.name, x.city || 'Joinville', 'telefone WhatsApp'].join(' ');
-  return `<article class="focus ${ui.sent === x.id ? 'sent' : ''}" aria-label="Contato atual"><div class="pager"><button class="btn sm" data-act="prev" ${at > 0 ? '' : 'disabled'} aria-label="Anterior">‹</button><button class="link" data-act="list">${at + 1} de ${ui.cards.length} · ver lista</button><button class="btn sm" data-act="next" ${at < ui.cards.length - 1 ? '' : 'disabled'} aria-label="Próxima">›</button></div><div class="fmain"><div class="fh"><div><h2>${esc(x.name)}</h2><p>${esc(x.segment)}${x.address ? ` · ${esc(x.address)}` : ''}</p></div>${tierTag(x)}</div>
+  return `<article class="focus ${ui.sent === x.id ? 'sent' : ''}" aria-label="Contato atual"><div class="pager"><button class="btn sm" data-act="prev" ${at > 0 ? '' : 'disabled'} aria-label="Anterior">‹</button><button class="link" data-act="list">${at + 1} de ${ui.cards.length} · ver lista</button><button class="btn sm" data-act="next" ${at < ui.cards.length - 1 ? '' : 'disabled'} aria-label="Próxima">›</button></div><div class="fmain"><div class="fh"><div><h2>${esc(x.name)}<button class="pen" data-act="rename" aria-label="Alterar nome" title="Alterar nome">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>')}</button></h2><p>${esc(x.segment)}${x.address ? ` · ${esc(x.address)}` : ''}</p></div>${tierTag(x)}</div>
   <ul class="why">${e.why.slice(1).map(w => `<li>${esc(w)}</li>`).join('')}${x.attempts ? `<li>${plural(x.attempts, 'contato anterior', 'contatos anteriores')}</li>` : ''}</ul>
   ${x.notes ? `<p class="notes">${esc(x.notes)}</p>` : ''}
   ${ui.just && ui.hold === x.id ? `<div class="just" role="status"><p><b>${STEPS[ui.just]} ${ui.just === 'e3' ? 'enviado' : 'enviada'}.</b> Agora mande ${ui.just === 'e1' ? 'a pergunta' : 'as fotos'} para esta mesma empresa.</p><div class="row"><button class="btn sm" data-act="later">Deixar para depois</button><button class="link" data-act="undo">Desfazer</button></div></div>` : ''}
@@ -243,7 +256,7 @@ function week() {
 }
 
 const match = (x, q) => !q || [x.name, x.address, x.phone, x.contact, x.neighborhood, x.notes].some(v => R.norm(v).includes(R.norm(q)));
-const FILTERS = [['todos', 'Todos', () => true], ['Novo', 'Novos', x => R.statusOf(x) === 'Novo' && !x.noWhatsapp64], ['semwa', 'Sem WhatsApp', x => !!x.noWhatsapp64], ...['Contato realizado', 'Contato pendente', 'Aguardando retorno', 'Interessado', 'Proposta', 'Fechado', 'Sem interesse', 'Descartado'].map(s => [s, label(s), x => R.statusOf(x) === s])];
+const FILTERS = [['todos', 'Todos', () => true], ['Novo', 'Novos', x => R.statusOf(x) === 'Novo' && !x.noWhatsapp64], ['semwa', 'Sem WhatsApp', x => !!x.noWhatsapp64], ['errado', 'Contato errado', x => !!x.wrongContact], ...['Contato realizado', 'Contato pendente', 'Aguardando retorno', 'Interessado', 'Proposta', 'Fechado', 'Sem interesse', 'Descartado'].map(s => [s, label(s), x => R.statusOf(x) === s])];
 function clientRows() { const f = FILTERS.find(f => f[0] === ui.status)[2]; return mine().filter(x => f(x) && match(x, ui.q) && (ui.seg === 'todos' || x.segment === ui.seg)).sort((a, b) => R.evaluate(b, profile).score - R.evaluate(a, profile).score); }
 const segs = () => profile === 'agenda' ? R.AGENDA_SEGMENTS : R.NFC_SEGMENTS;
 const segSelect = (id, v) => `<select id="${id}" aria-label="Segmento"><option value="todos">Todos os segmentos</option>${segs().map(s => `<option ${v === s ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select>`;
@@ -342,6 +355,8 @@ function editor(id) {
     return () => {
       const p = {}; for (const [k, , t] of FIELDS) { const v = f[k].value.trim(); p[k] = t === 'number' ? (v === '' ? null : Number(v)) : v; }
       p.contact = p.phone; p.noWhatsapp64 = f.nowa.checked;
+      // corrigiu o número: a empresa volta a ser nova
+      if (x.wrongContact && (p.status !== 'Descartado' || R.phoneDigits(p.phone) !== R.phoneDigits(x.phone || x.contact) || p.whatsapp !== (x.whatsapp || ''))) { p.wrongContact = false; if (p.status === 'Descartado') p.status = 'Novo'; }
       if (p.status === 'Novo' && x.status && x.status !== 'Novo') Object.assign(p, { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, noWhatsappOn: null, queueDate: null, stepsDone: null });
       if (R.ACCEPTED.has(p.status) && !x.acceptedOn) p.acceptedOn = today();
       if (p.status === 'Fechado' && !x.closedOn) { p.closedOn = today(); if (p.quantity && profile === 'nfc') p.closedValue = R.quote(p.quantity, settings.prices).total; }
@@ -400,11 +415,13 @@ wa: () => {
     ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : alt; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
     if (touch) store.set(PEND, { id: x.id, kind: ui.sentKind, variant: ui.sentVariant, at: Date.now() });
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
+    if (!touch) { const l = AX.list(profile, attKey(x, ui.sentKind)); if (l.length) askAttach(x, l); }
   },
 objsend: (_, b) => { location.href = `whatsapp://send?phone=55${waNumber(byId(ui.focus))}&text=${encodeURIComponent(b.closest('details').querySelector('textarea').value)}`; },
   objcopy: async (_, b) => { await copy(b.closest('details').querySelector('textarea').value); toast('Resposta copiada.'); },
   att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.dataset.i]]), attall: (_, b) => shareAtt(AX.list(profile, b.closest('.atts').dataset.k)),
   attdel: (_, b) => guard(async () => { await AX.remove(profile, b.closest('.atts').dataset.k, Number(b.dataset.i)); redrawAtt(); }),
+  rename: () => { const x = byId(ui.focus); if (!x) return; openDialog(`<form method="dialog"><h2>Alterar nome</h2><label>Nome do estabelecimento<input name="name" maxlength="300" required value="${esc(x.name)}"></label><div class="row end"><button class="btn" value="x" formnovalidate>Cancelar</button><button class="btn gold" value="ok">Salvar nome</button></div></form>`, d => { const i = d.querySelector('input'); setTimeout(() => i.select(), 50); return () => { const name = i.value.trim(); if (!name || name === x.name) return; write(x.id, { name }, { name: x.name }).then(ok => ok && toast('Nome alterado.', () => write(x.id, { name: x.name }, { name }))); }; }); },
   later: () => { const x = byId(ui.focus); Object.assign(ui, { tab: ui.back ? 'fila' : ui.tab, back: false, hold: null, just: null, script: null, undo: null, focus: ui.back ? null : ui.focus }); render(); if (phone()) scrollTo(0, 0); toast(`${R.shortName(x.name)} está em Feitos hoje.`); }, undo: () => ui.undo?.(),
   prev: () => step(-1), next: () => step(1), list: () => { ui.list = true; render(); },
   copymsg: async () => { await copy($('#msg').value); toast('Texto copiado.'); }, copytel: async () => { await copy(R.fmtPhone(R.leadPhone(byId(ui.focus)))); toast('Telefone copiado.'); },
@@ -430,8 +447,8 @@ function askSent() {
   const x = byId(ui.sent); if (!x || ui.view !== 'hoje' || $('#dlg').open) return;
   const k = ui.sentKind, next = chained(x, k), n = AX.list(profile, attKey(x, k)), share = n.length && !ui.attSent;
   openDialog(`<form method="dialog" class="sheet"><h2>Enviou para ${esc(R.shortName(x.name))}?</h2>${share ? `<button type="button" class="btn gold" id="sendAtt">Enviar ${plural(n.length, 'anexo', 'anexos')} agora</button><p class="hint">Escolha a mesma conversa. Ela estará no topo da lista do WhatsApp.</p>` : ''}
-  ${next ? `<button class="btn ${share ? '' : 'gold'}" value="seguir">Sim, ir para ${next === 'e2' ? 'a pergunta' : 'as fotos'}</button>` : ''}<button class="btn ${share || next ? '' : 'gold'}" value="enviado">${next ? 'Sim, e passar para outra empresa' : 'Sim, mensagem enviada'}</button><button class="btn" value="semwhatsapp">Não tem WhatsApp</button><button class="btn" value="x">Ainda não enviei</button></form>`);
-  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado', { stay: true }); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); else if (v === 'x') store.set(PEND, null); };
+  ${next ? `<button class="btn ${share ? '' : 'gold'}" value="seguir">Sim, ir para ${next === 'e2' ? 'a pergunta' : 'as fotos'}</button>` : ''}<button class="btn ${share || next ? '' : 'gold'}" value="enviado">${next ? 'Sim, e passar para outra empresa' : 'Sim, mensagem enviada'}</button><button class="btn" value="semwhatsapp">Não tem WhatsApp</button><button class="btn" value="contatoerrado">Contato não é da empresa</button><button class="btn" value="x">Ainda não enviei</button></form>`);
+  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado', { stay: true }); else if (['enviado', 'semwhatsapp', 'contatoerrado'].includes(v)) register(x.id, v, { stay: false }); else if (v === 'x') store.set(PEND, null); };
   d.querySelector('#sendAtt')?.addEventListener('click', async () => { if (await shareAtt(n)) { left = false; if (d.open) { d.returnValue = ''; d.close(); } setTimeout(askSent, 300); } });
 }
 /** O celular às vezes fecha a página enquanto o WhatsApp está aberto: ao voltar, retoma a pergunta. */
@@ -477,7 +494,7 @@ document.addEventListener('change', e => { const t = e.target, d = t.dataset;
   if (['seg', 'bseg'].includes(t.id)) { ui[t.id] = t.value; render(); } if (['bphone', 'bnew', 'bunits'].includes(t.id)) { ui[t.id] = t.checked; render(); }
   if (t.id === 'csv' && t.files[0]) guard(() => importCSV(t.files[0]));
   if (d.step) { const x = byId(d.id), p = { ...(x.production || {}), [d.step]: t.checked }; guard(() => db.update(x.id, { production: p, ...(d.step === 'gravacao' && t.checked && x.quantity ? { tagsDone: x.quantity } : {}) })); }
-  if (t.id === 'batchStatus' && t.value) { const s = t.value, l = [...ui.sel]; guard(async () => { for (const id of l) { const x = byId(id); await db.update(id, { status: s, ...(R.ACCEPTED.has(s) && !x.acceptedOn ? { acceptedOn: today() } : {}), ...(s === 'Fechado' && !x.closedOn ? { closedOn: today() } : {}), ...(s === 'Novo' ? { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, queueDate: null, noWhatsapp64: false, noWhatsappOn: null, stepsDone: null } : {}) }); } ui.sel.clear(); render(); toast('Status atualizado.'); }); }
+  if (t.id === 'batchStatus' && t.value) { const s = t.value, l = [...ui.sel]; guard(async () => { for (const id of l) { const x = byId(id); await db.update(id, { status: s, wrongContact: false, ...(R.ACCEPTED.has(s) && !x.acceptedOn ? { acceptedOn: today() } : {}), ...(s === 'Fechado' && !x.closedOn ? { closedOn: today() } : {}), ...(s === 'Novo' ? { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, queueDate: null, noWhatsapp64: false, noWhatsappOn: null, stepsDone: null } : {}) }); } ui.sel.clear(); render(); toast('Status atualizado.'); }); }
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'cfg') return; e.preventDefault(); const f = e.target, n = k => Math.max(1, Math.round(Number(f[k].value) || 1));
   const p = { me: f.me.value.trim(), brand: f.brand.value.trim(), instagram: f.instagram.value.trim(), goal: n('goal'), batch: n('batch'), cap: n('cap'), clients: f.clients.value.split('\n').map(s => s.trim()).filter(Boolean) };
