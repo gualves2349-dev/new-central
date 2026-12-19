@@ -1,6 +1,6 @@
 import * as R from './regras.js';
 import { connect, newId } from './dados.js';
-import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, CHAIN, byStep, stepsDone, suggest } from './roteiros.js';
+import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, chained, byStep, stepsDone, suggest } from './roteiros.js';
 import * as AX from './anexos.js';
 
 const $ = s => document.querySelector(s);
@@ -90,10 +90,10 @@ async function register(id, kind, extra) {
   ui.busy = true;
   const ok = await guard(async () => { await db.update(id, patch); return true; });
   ui.busy = false; if (!ok) return; ui.sent = null; ui.script = null; ui.attSent = false;
-  const stay = step && CHAIN[step] && extra?.stay !== false; ui.hold = stay ? id : null;
-  if (stay) { ui.focus = id; ui.script = CHAIN[step]; render(); if (phone()) scrollTo(0, 0); }
+  const nextK = step && chained(x, step), stay = nextK && extra?.stay !== false; ui.hold = stay ? id : null;
+  if (stay) { ui.focus = id; ui.script = nextK; render(); if (phone()) scrollTo(0, 0); }
   else if (ui.view === 'hoje') { ui.focus = ui.tab === 'fila' ? pending[0]?.id || null : null; render(); }
-  toast(stay ? `${STEPS[step]} enviada. Agora: ${STEPS[CHAIN[step]].toLowerCase()}.`.replace('Vídeo enviada', 'Vídeo enviado') : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, () => guard(async () => { await db.update(id, before); ui.focus = ui.hold = id; ui.script = step; render(); }));
+  toast(stay ? `${STEPS[step]} enviada. Agora: ${STEPS[nextK].toLowerCase()}.`.replace('Vídeo enviada', 'Vídeo enviado') : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, () => guard(async () => { await db.update(id, before); ui.focus = ui.hold = id; ui.script = step; render(); }));
   topUp();
 }
 function askSale(id) {
@@ -202,7 +202,7 @@ function focus(x) {
   <ul class="why">${e.why.slice(1).map(w => `<li>${esc(w)}</li>`).join('')}${x.attempts ? `<li>${plural(x.attempts, 'contato anterior', 'contatos anteriores')}</li>` : ''}</ul>
   ${x.notes ? `<p class="notes">${esc(x.notes)}</p>` : ''}
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
-  ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" class="${stepsDone(x).includes(k) ? 'ok' : ''}"><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}<label class="vr">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
+  ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" ${stepsDone(x).includes(k) ? `class="ok" disabled title="Já enviada para esta empresa"` : ''}><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}<label class="vr">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
   ${kind === 'whatsapp' ? `<label class="vr">Versão da mensagem<select id="variant">${Object.entries(VARIANTS).map(([k, l]) => `<option value="${k}" ${k === vk ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
   <textarea id="msg" aria-label="Roteiro: ${KINDS[kind] || STEPS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
   <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>
@@ -319,7 +319,7 @@ function editor(id) {
     return () => {
       const p = {}; for (const [k, , t] of FIELDS) { const v = f[k].value.trim(); p[k] = t === 'number' ? (v === '' ? null : Number(v)) : v; }
       p.contact = p.phone; p.noWhatsapp64 = f.nowa.checked;
-      if (p.status === 'Novo' && x.status && x.status !== 'Novo') Object.assign(p, { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, noWhatsappOn: null, queueDate: null });
+      if (p.status === 'Novo' && x.status && x.status !== 'Novo') Object.assign(p, { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, noWhatsappOn: null, queueDate: null, stepsDone: null });
       if (R.ACCEPTED.has(p.status) && !x.acceptedOn) p.acceptedOn = today();
       if (p.status === 'Fechado' && !x.closedOn) { p.closedOn = today(); if (p.quantity && profile === 'nfc') p.closedValue = R.quote(p.quantity, settings.prices).total; }
       guard(async () => { id ? await db.update(id, p) : await db.create(newId({}), { ...p, source: 'manual', menuOpportunity: 'unknown' }); toast('Dados salvos.'); topUp(); });
@@ -371,6 +371,7 @@ const ACT = {
   route: () => { const l = ui.tab === 'retornos' ? R.dueReturns(mine(), today()) : queue().filter(x => (ui.tab === 'feitos') === R.handled(x, today())); const u = R.routeUrl(l); if (u) window.open(u, '_blank', 'noopener'); if (l.length > 10) toast('O mapa aceita 10 paradas por vez. Abri as 10 primeiras.'); },
 wa: () => {
     const x = byId(ui.focus), t = x && waNumber(x); if (!t) return toast('Esta empresa não tem telefone válido.');
+    if (stepsDone(x).includes(ui.script || kindFor(x))) return toast('Esta etapa já foi enviada para esta empresa.');
     const kind = ui.script || kindFor(x), alt = byStep(settings, profile) ? (k => SENDABLE.has(k) ? k : 'retorno')(kindFor(x)) : 'whatsapp', text = SENDABLE.has(kind) ? $('#msg').value : messageFor(x, alt);
     ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : alt; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
@@ -399,7 +400,7 @@ function step(d) { const i = ui.cards.indexOf(ui.focus) + d; if (ui.cards[i]) { 
 /** No celular, ao voltar do WhatsApp, pergunta na hora como foi. */
 function askSent() {
   const x = byId(ui.sent); if (!x || ui.view !== 'hoje' || $('#dlg').open) return;
-  const k = ui.sentKind, next = CHAIN[k], n = AX.list(profile, attKey(x, k)), share = n.length && !ui.attSent;
+  const k = ui.sentKind, next = chained(x, k), n = AX.list(profile, attKey(x, k)), share = n.length && !ui.attSent;
   openDialog(`<form method="dialog" class="sheet"><h2>Enviou para ${esc(R.shortName(x.name))}?</h2>${share ? `<button type="button" class="btn gold" id="sendAtt">Enviar ${plural(n.length, 'anexo', 'anexos')} agora</button><p class="hint">Escolha a mesma conversa. Ela estará no topo da lista do WhatsApp.</p>` : ''}
   ${next ? `<button class="btn ${share ? '' : 'gold'}" value="seguir">Sim, ir para ${next === 'e2' ? 'a pergunta' : 'as fotos'}</button>` : ''}<button class="btn ${share || next ? '' : 'gold'}" value="enviado">${next ? 'Sim, e passar para outra empresa' : 'Sim, mensagem enviada'}</button><button class="btn" value="semwhatsapp">Não tem WhatsApp</button><button class="btn" value="x">Ainda não enviei</button></form>`);
   const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado'); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); };
@@ -442,7 +443,7 @@ document.addEventListener('change', e => { const t = e.target, d = t.dataset;
   if (['seg', 'bseg'].includes(t.id)) { ui[t.id] = t.value; render(); } if (['bphone', 'bnew', 'bunits'].includes(t.id)) { ui[t.id] = t.checked; render(); }
   if (t.id === 'csv' && t.files[0]) guard(() => importCSV(t.files[0]));
   if (d.step) { const x = byId(d.id), p = { ...(x.production || {}), [d.step]: t.checked }; guard(() => db.update(x.id, { production: p, ...(d.step === 'gravacao' && t.checked && x.quantity ? { tagsDone: x.quantity } : {}) })); }
-  if (t.id === 'batchStatus' && t.value) { const s = t.value, l = [...ui.sel]; guard(async () => { for (const id of l) { const x = byId(id); await db.update(id, { status: s, ...(R.ACCEPTED.has(s) && !x.acceptedOn ? { acceptedOn: today() } : {}), ...(s === 'Fechado' && !x.closedOn ? { closedOn: today() } : {}), ...(s === 'Novo' ? { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, queueDate: null, noWhatsapp64: false, noWhatsappOn: null } : {}) }); } ui.sel.clear(); render(); toast('Status atualizado.'); }); }
+  if (t.id === 'batchStatus' && t.value) { const s = t.value, l = [...ui.sel]; guard(async () => { for (const id of l) { const x = byId(id); await db.update(id, { status: s, ...(R.ACCEPTED.has(s) && !x.acceptedOn ? { acceptedOn: today() } : {}), ...(s === 'Fechado' && !x.closedOn ? { closedOn: today() } : {}), ...(s === 'Novo' ? { contactedOn: null, lastContactOn: null, acceptedOn: null, closedOn: null, queueDate: null, noWhatsapp64: false, noWhatsappOn: null, stepsDone: null } : {}) }); } ui.sel.clear(); render(); toast('Status atualizado.'); }); }
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'cfg') return; e.preventDefault(); const f = e.target, n = k => Math.max(1, Math.round(Number(f[k].value) || 1));
   const p = { me: f.me.value.trim(), brand: f.brand.value.trim(), instagram: f.instagram.value.trim(), goal: n('goal'), batch: n('batch'), cap: n('cap'), clients: f.clients.value.split('\n').map(s => s.trim()).filter(Boolean) };

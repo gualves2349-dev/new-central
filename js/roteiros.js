@@ -5,7 +5,9 @@ export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', propos
 export const STEPS = { e1: 'Apresentação', e2: 'Pergunta', e3: 'Vídeo', e4: 'Fotos' };
 export const byStep = (settings, profile) => profile === 'nfc';
 export const stepsDone = x => Array.isArray(x?.stepsDone) ? x.stepsDone : [];
-export const nextStep = x => Object.keys(STEPS).find(k => !stepsDone(x).includes(k)) || null;
+/** Próxima etapa depois da última enviada. Etapa enviada não volta. */
+export const nextStep = x => { const all = Object.keys(STEPS), last = Math.max(-1, ...stepsDone(x).map(k => all.indexOf(k))); return all[last + 1] || null; };
+export const chained = (x, k) => CHAIN[k] && !stepsDone(x).includes(CHAIN[k]) ? CHAIN[k] : null;
 /** Apresentação e vídeo emendam na etapa seguinte; depois da pergunta e das fotos é a vez do cliente. */
 export const CHAIN = { e1: 'e2', e3: 'e4' };
 /** Qual mensagem sugerir agora para esta empresa. */

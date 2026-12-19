@@ -112,3 +112,8 @@ test('apresentação com @ e link; sem Instagram usa o nome do negócio',()=>{
  for(const k of Object.keys(TEXTS.nfc))assert.doesNotMatch(fill(TEXTS.nfc[k],x,S),/\{\w+\}/);
 });
 test('as duas finalidades aparecem: no local e no Instagram',()=>{for(const k of ['e1','e2','e3','retorno','ligacao']){assert.match(TEXTS.nfc[k],/Instagram/,k);assert.match(TEXTS.nfc[k],/local|estabelecimento/i,k);}assert.equal(TEXTS.nfc.wa1,undefined);});
+import { chained } from '../js/roteiros.js';
+test('etapa enviada não volta, nem quando outra foi pulada',()=>{
+ assert.equal(nextStep({stepsDone:['e1','e3']}),'e4');assert.equal(nextStep({stepsDone:['e2']}),'e3');assert.equal(nextStep({stepsDone:['e4']}),null);
+ assert.equal(chained({stepsDone:['e2']},'e1'),null);assert.equal(chained({},'e1'),'e2');
+});
