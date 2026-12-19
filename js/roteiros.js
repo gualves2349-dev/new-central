@@ -3,38 +3,40 @@ import { shortName, brl, leadProfile } from './regras.js';
 export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Objeções' };
 export const SENDABLE = new Set(['whatsapp', 'modelos', 'proposta', 'previa', 'retorno']);
 export const VARIANTS = { wa1: 'A · Oferece foto', wa2: 'B · Oferece vídeo', wa3: 'C · Começa com pergunta' };
-export const FIELDS = '{periodo} {apresentacao} {empresa} {tipo} {exemplos} {lugar} {precos} {instagram}';
+export const FIELDS = '{periodo} {apresentacao} {empresa} {tipo} {necessidades} {exemplos} {lugar} {precos} {instagram}';
 const BYE = 'Caso não seja do interesse de vocês, fique à vontade para me avisar.';
 export const TEXTS = {
   nfc: {
     wa1: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Trabalho com uma solução que centraliza, em um só lugar, tudo o que faz sentido para o negócio de vocês. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página personalizada.
+Trabalho com uma solução que facilita o dia a dia de quem atende e de quem é atendido. Quando o cliente de vocês precisa {necessidades}, ele aproxima o celular de um adesivo, ou lê o QR Code, e encontra tudo em um só lugar.
 
-Para {tipo}, por exemplo, ela pode reunir {exemplos}.
+Vocês escolhem o que aparece na página. Para {tipo}, ela pode reunir {exemplos}.
 
 Posso enviar uma foto para vocês conhecerem?
 
 ${BYE}`,
     wa2: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Gostaria de apresentar uma solução para {empresa}: um adesivo inteligente que reúne, em uma única página, os principais acessos do negócio. Vocês escolhem o que aparece, como {exemplos}.
+Gostaria de apresentar uma solução para {empresa}: um adesivo inteligente que centraliza tudo em um só lugar. Quando o cliente de vocês precisa {necessidades}, basta aproximar o celular ou ler o QR Code, sem depender de alguém da equipe para passar o link.
+
+A página é montada conforme a necessidade de vocês, com {exemplos}.
 
 Tenho um vídeo curto que mostra o funcionamento na prática. Posso enviar?
 
 ${BYE}`,
     wa3: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Uma pergunta rápida: hoje, quando vocês precisam que o cliente avalie no Google, siga o Instagram ou chame no WhatsApp, como esses links chegam até ele?
+Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele encontra isso com facilidade ou depende de alguém da equipe para orientar?
 
-Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e encontra o que fizer sentido para o negócio de vocês. Para {tipo}, pode incluir {exemplos}.
+Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para o negócio de vocês. Para {tipo}, ela pode reunir {exemplos}.
 
 Posso enviar uma foto para vocês conhecerem?
 
 ${BYE}`,
     retorno: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Entrei em contato há alguns dias sobre a solução que centraliza os acessos de {empresa} em um só lugar, por aproximação do celular ou QR Code. Vocês conseguiram avaliar?
+Entrei em contato há alguns dias sobre a solução que centraliza tudo em um só lugar. Com ela, quando o cliente de {empresa} precisa {necessidades}, basta aproximar o celular ou ler o QR Code. Conseguiram dar uma olhada?
 
 Se preferirem, posso enviar as fotos dos modelos por aqui ou fazer uma demonstração rápida no local, de uns 5 minutos. Qual opção fica melhor?`,
     previa: `Perfeito! Para preparar a prévia de {empresa}, preciso de algumas informações:
@@ -69,7 +71,9 @@ Quantos pontos vocês gostariam de atender?`,
 
 Prazer! Você é a pessoa responsável por essa parte em {empresa}, ou prefere me indicar alguém?
 
-Vou ser breve: trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para vocês: {exemplos}.
+Vou ser breve: trabalho com uma solução que centraliza tudo em um só lugar. Quando o cliente de vocês precisa {necessidades}, ele aproxima o celular de um adesivo, ou lê o QR Code, e já encontra.
+
+(Se perguntar o que mais pode ter) A página reúne o que fizer sentido para vocês: {exemplos}.
 
 Gostaria de fazer uma demonstração rápida, de uns 5 minutos, fora do horário de movimento. Amanhã fica melhor de manhã ou à tarde?
 
@@ -158,15 +162,27 @@ Você continua marcando por eles quando precisar.`,
 /** Cada empresa recebe sempre a mesma versão; ao longo do dia as três são usadas por igual. */
 export function variantFor(x) { if (VARIANTS[x?.waVariant]) return x.waVariant; let h = 0; for (const c of String(x?.id || x?.name || '')) h = (h * 31 + c.charCodeAt(0)) >>> 0; return Object.keys(VARIANTS)[h % 3]; }
 export const script = (settings, profile, kind) => { const v = settings.scripts?.[profile]?.[kind]; return typeof v === 'string' ? v : TEXTS[profile][kind]; };
+// O que a página pode reunir, por segmento.
 const EXAMPLES = {
-  Restaurantes: 'avaliação no Google, cardápio online, reservas, delivery, WhatsApp, Instagram, Facebook e Wi-Fi',
-  Pizzarias: 'avaliação no Google, cardápio online, pedidos por delivery, promoções, WhatsApp, Instagram e Wi-Fi',
-  'Bares e barzinhos': 'avaliação no Google, programação da semana, reservas, cardápio online, WhatsApp, Instagram e Wi-Fi',
-  Lanchonetes: 'avaliação no Google, cardápio online, delivery, promoções, WhatsApp, Instagram e Wi-Fi',
-  Cafeterias: 'avaliação no Google, cardápio online, encomendas, promoções, WhatsApp, Instagram e Wi-Fi',
-  Panificadoras: 'avaliação no Google, encomendas pelo WhatsApp, promoções do dia, Instagram, Facebook e localização',
-  'Lojas em geral': 'catálogo de produtos, promoções, atendimento pelo WhatsApp, avaliação no Google, Instagram, Facebook e site',
-  outros: 'avaliação no Google, WhatsApp, Instagram, Facebook, site, promoções e localização',
+  Restaurantes: 'avaliação no Google, cardápio online, reservas, pedidos por delivery, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
+  Pizzarias: 'pedidos por delivery, cardápio online, promoções da semana, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
+  'Bares e barzinhos': 'programação da semana, reservas, cardápio online, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
+  Lanchonetes: 'pedidos por delivery, cardápio online, promoções, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
+  Cafeterias: 'cardápio online, encomendas, promoções, avaliação no Google, atendimento pelo WhatsApp, redes sociais como Instagram e Facebook, acesso ao Wi-Fi, entre outros',
+  Panificadoras: 'encomendas pelo WhatsApp, promoções do dia, avaliação no Google, redes sociais como Instagram e Facebook, localização, entre outros',
+  'Lojas em geral': 'catálogo de produtos, promoções, atendimento pelo WhatsApp, avaliação no Google, redes sociais como Instagram e Facebook, site, entre outros',
+  outros: 'atendimento pelo WhatsApp, avaliação no Google, redes sociais como Instagram e Facebook, site, promoções, localização, entre outros',
+};
+// O que o cliente final costuma precisar, por segmento.
+const NEEDS = {
+  Restaurantes: 'encontrar as redes sociais, guardar o contato para reservas e delivery ou avaliar o atendimento no Google',
+  Pizzarias: 'ver as promoções, guardar o contato para pedir em casa ou avaliar o atendimento no Google',
+  'Bares e barzinhos': 'ver a programação, reservar uma mesa ou avaliar o atendimento no Google',
+  Lanchonetes: 'ver as promoções, guardar o contato para pedir em casa ou avaliar o atendimento no Google',
+  Cafeterias: 'fazer uma encomenda, encontrar o Instagram ou avaliar o atendimento no Google',
+  Panificadoras: 'fazer uma encomenda, ver as promoções do dia ou avaliar o atendimento no Google',
+  'Lojas em geral': 'ver o catálogo, falar com um vendedor ou avaliar o atendimento no Google',
+  outros: 'falar com vocês pelo WhatsApp, encontrar as redes sociais ou avaliar o atendimento no Google',
 };
 const TYPE = { Restaurantes: 'restaurantes', Pizzarias: 'pizzarias', 'Bares e barzinhos': 'bares', Lanchonetes: 'lanchonetes', Cafeterias: 'cafeterias', Panificadoras: 'padarias', 'Lojas em geral': 'lojas' };
 const PLACE = { Restaurantes: 'a mesa ou o porta-guardanapo', Pizzarias: 'a mesa ou o porta-guardanapo', 'Bares e barzinhos': 'a mesa ou o balcão', Lanchonetes: 'a mesa ou o balcão', Cafeterias: 'a mesa ou o balcão', Panificadoras: 'o balcão ou as mesas' };
@@ -175,7 +191,7 @@ export function fill(t, x, settings = {}, now = new Date()) {
   const brand = agenda ? 'do SimpliAgenda' : `da ${String(settings.brand || 'NFC QR Code').trim()}`, user = String(settings.instagram ?? 'adesivo_nfcqrcode').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
   if (!user) t = t.split('\n\n').filter(b => !b.includes('{instagram}')).join('\n\n'); // sem Instagram, a frase some inteira
   const prices = [...(settings.prices || [])].map(p => p.min > 1 ? p : { ...p, min: 5 }).sort((a, b) => a.min - b.min).map(p => `• ${p.min} adesivos: ${brl(p.min * p.price)} (${brl(p.price)} cada)`).join('\n');
-  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: `Meu nome é ${me}, sou ${brand}.`, exemplos: EXAMPLES[x?.segment] || EXAMPLES.outros, periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://instagram.com/${user}`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
+  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: `Meu nome é ${me}, sou ${brand}.`, exemplos: EXAMPLES[x?.segment] || EXAMPLES.outros, necessidades: NEEDS[x?.segment] || NEEDS.outros, periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://instagram.com/${user}`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
 /** Resultado de cada versão: quantas foram enviadas e quantas viraram aceite. */
