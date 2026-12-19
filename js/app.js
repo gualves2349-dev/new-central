@@ -1,6 +1,6 @@
 import * as R from './regras.js';
 import { connect, newId } from './dados.js';
-import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, chained, byStep, stepsDone, suggest, objections } from './roteiros.js';
+import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, chained, byStep, stepsDone, suggest, objections, nextStep } from './roteiros.js';
 import * as AX from './anexos.js';
 
 const $ = s => document.querySelector(s);
@@ -17,7 +17,7 @@ let db, user = null, stopWatch = null, loaded = false, filling = false, aiReady 
 let all = [], raw = [], base = [], removed = 0, baseInfo = '', baseError = '';
 let settings = { ...structuredClone(R.DEFAULTS), ...store.get(CFG, {}) };
 const ui = { view: 'hoje', tab: 'fila', focus: null, script: null, status: 'todos', q: '', seg: 'todos', show: 50, sel: new Set(),
-  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'e1', busy: false, sent: null, list: false, pick: {}, cards: [], open: new Set(), eseg: 'Restaurantes', dirty: false, hold: null, attSent: false };
+  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'e1', busy: false, sent: null, list: false, pick: {}, cards: [], open: new Set(), eseg: 'Restaurantes', dirty: false, hold: null, just: null, undo: null, back: false, attSent: false };
 let profile = localStorage.getItem('cvia-profile') === 'agenda' ? 'agenda' : 'nfc';
 const today = () => R.dayKey();
 const mine = () => all.filter(x => R.leadProfile(x) === profile);
@@ -26,11 +26,13 @@ const nice = k => { if (!k) return ''; const [y, m, d] = k.split('-').map(Number
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
 
 /* ---------- avisos ---------- */
-let toastTimer;
+let toastTimer, toastY = null;
+// Ao rolar a tela o aviso some, para nunca ficar por cima de um botão.
+addEventListener('scroll', () => { if (toastY !== null && Math.abs(scrollY - toastY) > 40) { toastY = null; $('#toast').classList.remove('on'); } }, { passive: true });
 function toast(msg, undo) {
-  const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="link">Desfazer</button>' : ''}`; t.classList.add('on');
+  const t = $('#toast'); t.innerHTML = `<span>${esc(msg)}</span>${undo ? '<button class="link">Desfazer</button>' : ''}`; t.classList.add('on'); toastY = null; setTimeout(() => { toastY = scrollY; }, 350);
   if (undo) t.querySelector('button').onclick = () => { t.classList.remove('on'); undo(); };
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), undo ? 8000 : 4500);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), undo ? 6000 : 3500);
 }
 function explain(e) {
   console.error(e);
@@ -79,6 +81,15 @@ async function saveSettings(patch) {
 
 /* ---------- resultado do contato ---------- */
 const OUT = [['enviado', 'Mensagem enviada', '1'], ['semwhatsapp', 'Não tem WhatsApp', '2'], ['semresposta', 'Não atendeu', '3'], ['aguardando', 'Pediu para voltar depois', '4'], ['aceitou', 'Teve interesse', '5'], ['fechou', 'Fechou venda', '6'], ['seminteresse', 'Recusou', '7']];
+/** Mostra a mudança na hora e grava em seguida. Se o Firebase recusar, volta como estava. */
+function write(id, patch, before) {
+  const apply = p => { all = all.map(y => y.id === id ? { ...y, ...p } : y); render(); };
+  apply(patch);
+  return db.update(id, patch).then(() => true, e => {
+    if (e?.code === 'unavailable') { toast('Sem conexão. Deixe a Central aberta até a internet voltar para salvar.'); return true; }
+    apply(before); toast(explain(e)); return false;
+  });
+}
 async function register(id, kind, extra) {
   const x = byId(id); if (!x || ui.busy) return;
   const used = ui.sent === id ? ui.sentKind : ui.focus === id && ui.view === 'hoje' ? ui.script || kindFor(x) : null, step = kind === 'enviado' && STEPS[used] ? used : null;
@@ -88,13 +99,18 @@ async function register(id, kind, extra) {
   if (kind === 'enviado' && !step && !x.waVariant && (ui.sent !== id || ui.sentKind === 'whatsapp') && !x.contactedOn) patch.waVariant = ui.sent === id ? ui.sentVariant : variant(x);
   const before = Object.fromEntries(Object.keys(patch).map(k => [k, x[k] ?? (k === 'status' ? 'Novo' : null)]));
   const pending = queue().filter(y => !R.handled(y, today()) && y.id !== id);
-  ui.busy = true;
-  const ok = await guard(async () => { await db.update(id, patch); return true; });
-  ui.busy = false; if (!ok) return; if (ui.sent === id) store.set(PEND, null); ui.sent = null; ui.script = null; ui.attSent = false;
-  const nextK = step && chained(x, step), stay = nextK && extra?.stay !== false; ui.hold = stay ? id : null;
-  if (stay) { ui.focus = id; ui.script = nextK; render(); if (phone()) scrollTo(0, 0); }
-  else if (ui.view === 'hoje') { ui.focus = ui.tab === 'fila' ? pending[0]?.id || null : null; render(); }
-  toast(stay ? `${STEPS[step]} enviada. Agora: ${STEPS[nextK].toLowerCase()}.`.replace('Vídeo enviada', 'Vídeo enviado') : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, () => guard(async () => { await db.update(id, before); ui.focus = ui.hold = id; ui.script = step; render(); }));
+  ui.busy = true; setTimeout(() => { ui.busy = false; }, 350); // evita que um toque duplo marque a empresa seguinte
+  if (ui.sent === id) store.set(PEND, null); ui.sent = null; ui.script = null; ui.attSent = false;
+  const nextK = step && chained(x, step), stay = !!nextK && extra?.stay === true, inQueue = ui.view === 'hoje' && ui.tab === 'fila', next = inQueue && !stay ? pending[0] : null;
+  ui.hold = stay ? id : null; ui.just = stay ? step : null;
+  // A empresa sai da fila assim que o envio é confirmado. Para seguir com ela, a tela passa para Feitos hoje e depois volta.
+  if (stay) { ui.back = ui.back || inQueue; Object.assign(ui, { tab: 'feitos', focus: id, script: nextK }); }
+  else if (ui.view === 'hoje') { if (ui.back) { ui.back = false; Object.assign(ui, { tab: 'fila', focus: pending[0]?.id || null }); } else ui.focus = inQueue ? next?.id || null : ui.tab === 'feitos' ? id : null; }
+  const wasTab = extra?.tab || (inQueue ? 'fila' : null);
+  const undo = () => { Object.assign(ui, { back: false, tab: wasTab || ui.tab, focus: id, hold: id, script: step, just: null }); write(id, before, patch); };
+  ui.undo = stay ? undo : null;
+  write(id, patch, before); if (phone() && ui.view === 'hoje') scrollTo(0, 0);
+  if (!stay) toast(kind === 'enviado' && inQueue ? `${R.shortName(x.name)} saiu da fila.${next ? ` Agora: ${R.shortName(next.name)}.` : ''}` : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, undo);
   topUp();
 }
 function askSale(id) {
@@ -164,7 +180,7 @@ function viewToday() {
   else if (!list.length) body = ui.tab === 'fila' ? endOfQueue(s) : `<div class="empty"><p>${ui.tab === 'retornos' ? 'Nenhum retorno marcado para hoje.' : 'Nenhum contato registrado hoje ainda.'}</p></div>`;
   else body = `<div class="work ${ui.list ? 'showlist' : ''}"><ol class="list">${list.map(card).join('')}</ol>${focus(byId(ui.focus))}</div>`;
   return `<div class="hero"><header class="goal"><div><p class="date">${esc(date)}</p><h1>${s.closed} de ${settings.goal} vendas hoje</h1><p>${msg}</p></div><div class="slots" role="img" aria-label="${s.closed} de ${settings.goal} vendas">${slots}</div></header>
-  <dl class="stats"><div><dt>Na fila</dt><dd>${s.pending}</dd></div><div><dt>Contatados</dt><dd>${s.contacted}<small> de até ${settings.cap}</small></dd></div><div><dt>Interessados</dt><dd>${s.accepted}</dd></div><div><dt>Vendas</dt><dd>${s.closed}</dd></div>${profile === 'nfc' ? `<div><dt>Valor vendido</dt><dd>${R.brl(s.revenue)}</dd></div>` : ''}</dl></div>
+  <dl class="stats"><div><dt>Na fila</dt><dd>${pend.length}</dd></div><div><dt>Contatados</dt><dd>${s.contacted}<small> de até ${settings.cap}</small></dd></div><div><dt>Interessados</dt><dd>${s.accepted}</dd></div><div><dt>Vendas</dt><dd>${s.closed}</dd></div>${profile === 'nfc' ? `<div><dt>Valor vendido</dt><dd>${R.brl(s.revenue)}</dd></div>` : ''}</dl></div>
   <div class="bar"><div class="tabs">${[['fila', 'Fila', pend.length], ['retornos', 'Retornos', due.length], ['feitos', 'Feitos hoje', done.length]].map(([k, l, n]) => `<button data-tab="${k}" aria-pressed="${ui.tab === k}">${l} <b>${n}</b></button>`).join('')}</div>
   <div class="row">${list.length ? '<button class="btn" data-act="route">Abrir rota no mapa</button>' : ''}${q.length ? `<button class="btn" data-act="more">Trazer mais ${settings.batch}</button>` : ''}</div></div>${body}${week()}`;
 }
@@ -172,7 +188,7 @@ const endOfQueue = s => s.accepted >= settings.goal
   ? '<div class="empty"><h2>Fila concluída</h2><p>Você já tem interessados suficientes para a meta. Cuide das propostas e visitas.</p></div>'
   : s.contacted >= settings.cap ? `<div class="empty"><h2>Limite do dia atingido</h2><p>Você já abordou ${s.contacted} empresas hoje. Parar aqui ajuda a proteger seu WhatsApp. Se for só ligar ou visitar, pode trazer mais.</p></div>`
   : '<div class="empty"><h2>Lote concluído</h2><p>Ainda não há interessados suficientes para a meta.</p><button class="btn gold" data-act="more">Trazer mais empresas</button></div>';
-const card = x => `<li><button class="card" data-focus="${esc(x.id)}" ${x.id === ui.focus ? 'aria-current="true"' : ''}><span class="cn">${esc(x.name)}</span>${tierTag(x)}<span class="cs">${esc(x.segment)}${x.units > 1 ? ` · ${x.units} unidades` : ''}${x.address ? ` · ${esc(x.address)}` : ''}</span>${R.statusOf(x) !== 'Novo' || x.noWhatsapp64 ? `<span class="cb">${badge(x)}${x.nextFollowUp ? `<small>retorno ${nice(x.nextFollowUp)}</small>` : ''}</span>` : ''}</button></li>`;
+const card = x => `<li><button class="card" data-focus="${esc(x.id)}" ${x.id === ui.focus ? 'aria-current="true"' : ''}><span class="cn">${esc(x.name)}</span>${tierTag(x)}<span class="cs">${esc(x.segment)}${x.units > 1 ? ` · ${x.units} unidades` : ''}${x.address ? ` · ${esc(x.address)}` : ''}</span>${R.statusOf(x) !== 'Novo' || x.noWhatsapp64 ? `<span class="cb">${badge(x)}${ui.tab === 'feitos' && byStep(settings, profile) && stepsDone(x).length && nextStep(x) && !R.ENDED.has(R.statusOf(x)) ? `<span class="st next">Próxima: ${STEPS[nextStep(x)].toLowerCase()}</span>` : x.nextFollowUp ? `<small>retorno ${nice(x.nextFollowUp)}</small>` : ''}</span>` : ''}</button></li>`;
 
 const variant = x => ui.pick[x.id] || variantFor(x);
 const kindFor = x => suggest(x, R.statusOf(x), ui.tab, byStep(settings, profile));
@@ -180,8 +196,9 @@ const attKey = (x, kind) => kind === 'whatsapp' ? variant(x) : kind;
 const thumb = a => a.type.startsWith('image/') ? `<img src="${esc(a.src)}" alt="" loading="lazy">` : a.type.startsWith('video/') ? `<video src="${esc(a.src)}#t=0.1" muted playsinline preload="metadata"></video>` : '<span class="doc">Arquivo</span>';
 /** Anexos de uma mensagem: no cartão do cliente servem para enviar; em Configurações, para trocar. */
 function attBox(k, edit) {
-  const l = AX.list(profile, k), want = k === 'e3' ? 'Anexar vídeo' : k === 'e4' ? 'Anexar fotos' : 'Anexar arquivo';
-  return `<div class="photo atts ${l.length || edit ? '' : 'desk'}" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V. Vídeos e arquivos são baixados.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
+  const l = AX.list(profile, k); if (!l.length && !edit) return ''; // anexar é só em Configurações
+  const want = k === 'e3' ? 'Anexar vídeo' : k === 'e4' ? 'Anexar fotos' : 'Anexar arquivo';
+  return `<div class="photo atts" data-k="${k}" data-ed="${edit ? 1 : ''}">${l.length || edit ? `<b>${edit ? 'Anexos desta mensagem' : 'Anexos'}</b>` : ''}${l.length ? `<p>${edit ? 'Vão junto com esta mensagem para todos os clientes.' : touch ? 'Envie o texto primeiro. Depois toque em Enviar anexos e escolha a mesma conversa, que estará no topo.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V. Vídeos e arquivos são baixados.'}</p><div class="pics">${l.map((a, i) => `<div class="pic"><button type="button" data-act="att1" data-i="${i}">${thumb(a)}<span>${esc(a.name)}</span></button>${edit ? `<button type="button" class="link" data-act="attdel" data-i="${i}">Remover</button>` : ''}</div>`).join('')}</div>` : ''}
   <div class="row">${l.length && !edit && touch ? `<button type="button" class="btn" data-act="attall">Enviar anexos (${l.length})</button>` : ''}${edit || !l.length ? `<label class="btn sm file">${want}<input type="file" data-att multiple accept="${k === 'e3' ? 'video/*' : 'image/*,video/*,application/pdf'}"></label>` : ''}</div>${edit ? '<p class="hint">O arquivo fica guardado só neste aparelho. Para usar no celular e no computador, anexe nos dois.</p>' : ''}</div>`;
 }
 const redrawAtt = () => document.querySelectorAll('.atts').forEach(d => { d.outerHTML = attBox(d.dataset.k, !!d.dataset.ed); });
@@ -206,6 +223,7 @@ function focus(x) {
   return `<article class="focus ${ui.sent === x.id ? 'sent' : ''}" aria-label="Contato atual"><div class="pager"><button class="btn sm" data-act="prev" ${at > 0 ? '' : 'disabled'} aria-label="Anterior">‹</button><button class="link" data-act="list">${at + 1} de ${ui.cards.length} · ver lista</button><button class="btn sm" data-act="next" ${at < ui.cards.length - 1 ? '' : 'disabled'} aria-label="Próxima">›</button></div><div class="fmain"><div class="fh"><div><h2>${esc(x.name)}</h2><p>${esc(x.segment)}${x.address ? ` · ${esc(x.address)}` : ''}</p></div>${tierTag(x)}</div>
   <ul class="why">${e.why.slice(1).map(w => `<li>${esc(w)}</li>`).join('')}${x.attempts ? `<li>${plural(x.attempts, 'contato anterior', 'contatos anteriores')}</li>` : ''}</ul>
   ${x.notes ? `<p class="notes">${esc(x.notes)}</p>` : ''}
+  ${ui.just && ui.hold === x.id ? `<div class="just" role="status"><p><b>${STEPS[ui.just]} ${ui.just === 'e3' ? 'enviado' : 'enviada'}.</b> Agora mande ${ui.just === 'e1' ? 'a pergunta' : 'as fotos'} para esta mesma empresa.</p><div class="row"><button class="btn sm" data-act="later">Deixar para depois</button><button class="link" data-act="undo">Desfazer</button></div></div>` : ''}
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
   ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" ${stepsDone(x).includes(k) ? `class="ok" disabled title="Já enviada para esta empresa"` : ''}><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}${STEPS[kind] ? '' : `<h3 class="mob">${KINDS[kind]}</h3>`}<label class="vr desk">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
   ${kind === 'whatsapp' ? `<label class="vr">Versão da mensagem<select id="variant">${Object.entries(VARIANTS).map(([k, l]) => `<option value="${k}" ${k === vk ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
@@ -387,6 +405,7 @@ objsend: (_, b) => { location.href = `whatsapp://send?phone=55${waNumber(byId(ui
   objcopy: async (_, b) => { await copy(b.closest('details').querySelector('textarea').value); toast('Resposta copiada.'); },
   att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.dataset.i]]), attall: (_, b) => shareAtt(AX.list(profile, b.closest('.atts').dataset.k)),
   attdel: (_, b) => guard(async () => { await AX.remove(profile, b.closest('.atts').dataset.k, Number(b.dataset.i)); redrawAtt(); }),
+  later: () => { const x = byId(ui.focus); Object.assign(ui, { tab: ui.back ? 'fila' : ui.tab, back: false, hold: null, just: null, script: null, undo: null, focus: ui.back ? null : ui.focus }); render(); if (phone()) scrollTo(0, 0); toast(`${R.shortName(x.name)} está em Feitos hoje.`); }, undo: () => ui.undo?.(),
   prev: () => step(-1), next: () => step(1), list: () => { ui.list = true; render(); },
   copymsg: async () => { await copy($('#msg').value); toast('Texto copiado.'); }, copytel: async () => { await copy(R.fmtPhone(R.leadPhone(byId(ui.focus)))); toast('Telefone copiado.'); },
   ai: async (_, b) => { const x = byId(ui.focus); b.disabled = true; b.textContent = 'Escrevendo…'; await guard(async () => { const r = await fetch('api/ai/draft', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task: 'abordagem', quantity: 10, unitPrice: R.quote(10, settings.prices).unit, lead: { name: x.name, segment: x.segment, status: x.status, city: x.city, neighborhood: x.neighborhood, tablesEstimated: x.tablesEstimated } }) }); const j = await r.json(); if (!r.ok) throw Error(j.detail); $('#msg').value = j.text; }); b.disabled = false; b.textContent = 'Escrever com IA'; },
@@ -405,14 +424,14 @@ rsave: async () => { ui.dirty = false; await saveScript($('#rtext').value); rend
   esave: async () => { const needs = $('#eneeds').value.trim(), examples = $('#eexamples').value.trim(); if (!needs || !examples) return toast('Preencha os dois campos.'); ui.dirty = false; await saveSettings({ segments: { ...settings.segments, [ui.eseg]: { needs, examples } } }); render(); },
   ereset: async () => { ui.dirty = false; await saveSettings({ segments: { ...settings.segments, [ui.eseg]: { needs: null, examples: null } } }); render(); },
 };
-function step(d) { const i = ui.cards.indexOf(ui.focus) + d; if (ui.cards[i]) { ui.focus = ui.cards[i]; ui.script = ui.hold = null; render(); } }
+function step(d) { const i = ui.cards.indexOf(ui.focus) + d; if (ui.cards[i]) { ui.focus = ui.cards[i]; ui.script = ui.hold = ui.just = null; render(); } }
 /** No celular, ao voltar do WhatsApp, pergunta na hora como foi. */
 function askSent() {
   const x = byId(ui.sent); if (!x || ui.view !== 'hoje' || $('#dlg').open) return;
   const k = ui.sentKind, next = chained(x, k), n = AX.list(profile, attKey(x, k)), share = n.length && !ui.attSent;
   openDialog(`<form method="dialog" class="sheet"><h2>Enviou para ${esc(R.shortName(x.name))}?</h2>${share ? `<button type="button" class="btn gold" id="sendAtt">Enviar ${plural(n.length, 'anexo', 'anexos')} agora</button><p class="hint">Escolha a mesma conversa. Ela estará no topo da lista do WhatsApp.</p>` : ''}
   ${next ? `<button class="btn ${share ? '' : 'gold'}" value="seguir">Sim, ir para ${next === 'e2' ? 'a pergunta' : 'as fotos'}</button>` : ''}<button class="btn ${share || next ? '' : 'gold'}" value="enviado">${next ? 'Sim, e passar para outra empresa' : 'Sim, mensagem enviada'}</button><button class="btn" value="semwhatsapp">Não tem WhatsApp</button><button class="btn" value="x">Ainda não enviei</button></form>`);
-  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado'); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); else if (v === 'x') store.set(PEND, null); };
+  const d = $('#dlg'); d.onclose = () => { d.onclose = null; const v = d.returnValue; d.innerHTML = ''; if (v === 'seguir') register(x.id, 'enviado', { stay: true }); else if (v === 'enviado' || v === 'semwhatsapp') register(x.id, v, { stay: false }); else if (v === 'x') store.set(PEND, null); };
   d.querySelector('#sendAtt')?.addEventListener('click', async () => { if (await shareAtt(n)) { left = false; if (d.open) { d.returnValue = ''; d.close(); } setTimeout(askSent, 300); } });
 }
 /** O celular às vezes fecha a página enquanto o WhatsApp está aberto: ao voltar, retoma a pergunta. */
@@ -425,7 +444,7 @@ let left = false;
 document.addEventListener('visibilitychange', () => { if (document.hidden) left = !!ui.sent && touch; else if (left) { left = false; setTimeout(askSent, 250); } });
 const pickMsg = k => { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) return false; ui.dirty = false; ui.rkind = k; render(); return true; };
 const saveScript = v => { const a = structuredClone(settings.scripts || {}); (a[profile] ||= {})[ui.rkind] = v; return saveSettings({ scripts: a }); };
-async function swap(patch, text) { const x = byId(ui.focus); if (!x) return; const before = { status: R.statusOf(x), nextFollowUp: x.nextFollowUp ?? null, queueDate: x.queueDate ?? null }; if (await guard(async () => { await db.update(x.id, patch); return true; })) { toast(`${x.name} ${text}.`, () => guard(() => db.update(x.id, before))); topUp(1); } }
+async function swap(patch, text) { const x = byId(ui.focus); if (!x) return; const before = { status: R.statusOf(x), nextFollowUp: x.nextFollowUp ?? null, queueDate: x.queueDate ?? null }; toast(`${x.name} ${text}.`, () => write(x.id, before, patch)); if (await write(x.id, patch, before)) topUp(1); }
 function doOutcome(k) { const id = ui.focus; if (!id) return; k === 'fechou' ? askSale(id) : k === 'aceitou' || k === 'aguardando' ? askDate(id, k) : register(id, k); }
 
 document.addEventListener('click', e => {
@@ -433,7 +452,7 @@ document.addEventListener('click', e => {
   const b = e.target.closest('[data-go],[data-tab],[data-focus],[data-script],[data-out],[data-act],[data-edit],[data-status],[data-rkind],[data-tag]'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.go && ui.dirty && !confirm('Você ainda não salvou o texto. Sair mesmo assim?')) return;
   if (d.go) { ui.dirty = false; ui.view = d.go; render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); }
-  else if (d.tab) { Object.assign(ui, { tab: d.tab, focus: null, script: null, hold: null, list: false }); render(); } else if (d.focus) { ui.focus = d.focus; ui.script = ui.hold = null; ui.list = false; render(); if (phone()) scrollTo(0, 0); }
+  else if (d.tab) { Object.assign(ui, { tab: d.tab, focus: null, script: null, hold: null, just: null, back: false, list: false }); render(); } else if (d.focus) { ui.focus = d.focus; ui.script = ui.hold = ui.just = null; ui.list = false; render(); if (phone()) scrollTo(0, 0); }
   else if (d.script) { ui.script = d.script; render(); } else if (d.out) doOutcome(d.out); else if (d.edit) editor(d.edit);
   else if (d.status) { ui.status = d.status; ui.show = 50; render(); } else if (d.rkind) pickMsg(d.rkind);
   else if (d.tag) { const x = byId(d.id); guard(() => db.update(x.id, { tagsDone: Math.max(0, (Number(x.tagsDone) || 0) + Number(d.tag)) })); }

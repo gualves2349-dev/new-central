@@ -123,3 +123,9 @@ test('objeções viram lista, com Linktree, e sem promessa inventada',()=>{
  const l=objections(TEXTS.nfc.objecoes).flatMap(x=>x.items);assert.ok(l.length>=24);assert.ok(l.some(i=>/Linktree/.test(i.q)));assert.doesNotMatch(TEXTS.nfc.objecoes,/mensalidade|garantia/i);
  assert.deepEqual(objections('"A"\nresposta\n\nsegunda').flatMap(g=>g.items),[{q:'A',a:'resposta\n\nsegunda'}]);
 });
+import { noName } from '../js/roteiros.js';
+test('nome da empresa nunca vai na mensagem, nem em texto editado',()=>{
+ for(const p of ['nfc','agenda'])for(const [k,t] of Object.entries(TEXTS[p]))assert.doesNotMatch(fill(t,{name:'NOMEANTIGO',segment:'Restaurantes'},S),/NOMEANTIGO|\{empresa\}/,k);
+ const c={'Olá, {empresa}! Tudo bem?':'Olá! Tudo bem?','Se fizer sentido para {empresa}, envio.':'Se fizer sentido para vocês, envio.','o cliente de {empresa} precisa':'o cliente de vocês precisa','hoje, em {empresa}, quem quer':'hoje, no negócio de vocês, quem quer','{empresa} pode usar':'O negócio de vocês pode usar','Conheci {empresa} ontem':'Conheci o negócio de vocês ontem','Olá, {periodo}, {empresa}!':'Olá, {periodo}!'};
+ for(const [a,b] of Object.entries(c))assert.equal(noName(a),b);
+});

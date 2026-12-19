@@ -1,5 +1,5 @@
 // Textos de abordagem. Os campos entre chaves são preenchidos automaticamente.
-import { shortName, brl, leadProfile } from './regras.js';
+import { brl, leadProfile } from './regras.js';
 export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Respostas para objeções' };
 /** Envio em etapas: uma mensagem de cada vez, na ordem. */
 export const STEPS = { e1: 'Apresentação', e2: 'Pergunta', e3: 'Vídeo', e4: 'Fotos' };
@@ -22,7 +22,7 @@ export function suggest(x, status, tab, steps) {
 export const SENDABLE = new Set(['e1', 'e2', 'e3', 'e4', 'whatsapp', 'modelos', 'proposta', 'previa', 'retorno']);
 export const VARIANTS = { wa1: 'A · Oferece foto', wa2: 'B · Oferece vídeo', wa3: 'C · Começa com pergunta' };
 /** Informações que a Central preenche sozinha, com o nome que aparece na tela. */
-export const FIELDS = [['periodo', 'Bom dia / boa tarde'], ['apresentacao', 'Sua apresentação'], ['instagram', 'Link do seu Instagram'], ['empresa', 'Nome da empresa'], ['necessidades', 'O que o cliente precisa'], ['exemplos', 'O que a página reúne'], ['lugar', 'Onde colocar o adesivo'], ['precos', 'Tabela de preços']];
+export const FIELDS = [['periodo', 'Bom dia / boa tarde'], ['apresentacao', 'Sua apresentação'], ['instagram', 'Link do seu Instagram'], ['necessidades', 'O que o cliente precisa'], ['exemplos', 'O que a página reúne'], ['lugar', 'Onde colocar o adesivo'], ['precos', 'Tabela de preços']];
 const BYE = 'Caso não seja do interesse de vocês, fique à vontade para me avisar.';
 export const TEXTS = {
   nfc: {
@@ -37,20 +37,20 @@ A mesma página atende a duas finalidades:
 • *No Instagram de vocês:* o link fica no perfil, para quem ainda vai conhecer o local encontrar as mesmas informações antes da visita.`,
     e2: `Uma pergunta rápida: hoje, quando alguém precisa {necessidades}, seja no local ou pelo Instagram de vocês, encontra tudo em um só lugar?
 
-Se fizer sentido para {empresa}, posso enviar um vídeo curto mostrando o funcionamento.
+Se fizer sentido para vocês, posso enviar um vídeo curto mostrando o funcionamento.
 
 ${BYE}`,
     e3: `Este vídeo mostra o funcionamento na prática: o cliente aproxima o celular do adesivo, ou lê o QR Code, e acessa a página.
 
 O link dessa mesma página também pode ficar no Instagram de vocês, para quem ainda não visitou o local.
 
-Vocês escolhem o que aparece nela. O que seria mais útil para {empresa}?`,
+Vocês escolhem o que aparece nela. O que seria mais útil para vocês?`,
     e4: `Estes são os nossos dois formatos de adesivo:
 
 • *Redondo:* aplicado direto na mesa, no porta-guardanapo ou no balcão.
 • *Retangular:* indicado para quem utiliza display de acrílico. Caso ainda não tenham, ele é encontrado facilmente na Shopee ou no Mercado Livre.
 
-Vocês podem usar a arte padrão ou personalizar com a logo e as cores de {empresa}. A personalização tem um pequeno acréscimo.
+Vocês podem usar a arte padrão ou personalizar com a logo e as cores de vocês. A personalização tem um pequeno acréscimo.
 
 Nos dois casos, o link da página também pode ser usado no Instagram de vocês.
 
@@ -60,7 +60,7 @@ Qual formato se encaixa melhor no espaço?`,
 Entrei em contato há alguns dias sobre a página que reúne tudo em um só lugar. Ela pode ser usada dentro do estabelecimento, pelo adesivo, e também no Instagram de vocês, para quem ainda vai visitar. Conseguiram dar uma olhada?
 
 Se preferirem, posso enviar as fotos dos modelos por aqui ou fazer uma demonstração rápida no local, de uns 5 minutos. Qual opção fica melhor?`,
-    previa: `Perfeito! Para preparar a prévia de {empresa}, preciso de algumas informações:
+    previa: `Perfeito! Para preparar a prévia de vocês, preciso de algumas informações:
 
 1. Modelo: redondo ou retangular, padrão ou personalizado
 2. Quantidade de adesivos
@@ -69,7 +69,7 @@ Se preferirem, posso enviar as fotos dos modelos por aqui ou fazer uma demonstra
 5. Se for personalizado, a logo e as cores da marca
 
 Assim que estiver pronta, envio para aprovação. A produção começa somente depois do seu ok.`,
-    proposta: `Seguem os valores do modelo padrão para {empresa}:
+    proposta: `Seguem os valores do modelo padrão para vocês:
 
 {precos}
 
@@ -80,7 +80,7 @@ Para a versão personalizada com a marca de vocês, o acréscimo é pequeno e de
 Quantos pontos vocês gostariam de atender?`,
     ligacao: `Olá, {periodo}! Tudo bem? Meu nome é {nome}, sou da {negocio}. Com quem eu falo, por gentileza?
 
-Prazer! Você é a pessoa responsável por essa parte em {empresa}, ou prefere me indicar alguém?
+Prazer! Você é a pessoa responsável por essa parte no negócio de vocês, ou prefere me indicar alguém?
 
 Vou ser breve: trabalho com uma página personalizada que reúne tudo em um só lugar. No local, o cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa. E o mesmo link vai no Instagram de vocês, para quem ainda vai visitar.
 
@@ -183,7 +183,7 @@ Para ajudar, a própria arte orienta o que fazer, e a equipe pode indicar no mom
 Depois de gravada, a tag é bloqueada. Assim, outra pessoa não consegue trocar o conteúdo dela pelo celular.
 
 "Não combina com a decoração"
-Além da arte padrão, é possível personalizar com a logo, as cores e a identidade visual de {empresa}. Vocês recebem a prévia e aprovam antes da produção. A personalização tem um pequeno acréscimo.
+Além da arte padrão, é possível personalizar com a logo, as cores e a identidade visual de vocês. Vocês recebem a prévia e aprovam antes da produção. A personalização tem um pequeno acréscimo.
 
 "Não tenho onde colocar"
 Ele pode ficar em pontos como {lugar}. Para quem prefere não colar na mesa, o modelo retangular cabe em um display de acrílico, fácil de encontrar na Shopee ou no Mercado Livre.
@@ -219,7 +219,7 @@ Entendo, não quero atrapalhar o atendimento. A demonstração leva cerca de 5 m
 Sem problema. Quando seria um bom momento para eu voltar a falar com você?
 
 "Não tenho interesse"
-Tudo bem, agradeço a atenção. Se em algum momento fizer sentido para {empresa}, fico à disposição. Bom trabalho para vocês!`,
+Tudo bem, agradeço a atenção. Se em algum momento fizer sentido para vocês, fico à disposição. Bom trabalho para vocês!`,
   },
   agenda: {
     wa1: `Olá, {periodo}! Tudo bem? {apresentacao}
@@ -302,12 +302,21 @@ const TYPE = { Restaurantes: 'restaurantes', Pizzarias: 'pizzarias', 'Bares e ba
 /** Texto do segmento: o que o usuário editou em Configurações ou, se não editou, o sugerido. */
 export const segmentText = (settings, seg, kind) => { const v = settings.segments?.[seg]?.[kind]; return typeof v === 'string' && v.trim() ? v.trim() : kind === 'needs' ? NEEDS[seg] || NEEDS.outros : EXAMPLES[seg] || EXAMPLES.outros; };
 const PLACE = { Restaurantes: 'a mesa ou o porta-guardanapo', Pizzarias: 'a mesa ou o porta-guardanapo', 'Bares e barzinhos': 'a mesa ou o balcão', Lanchonetes: 'a mesa ou o balcão', Cafeterias: 'a mesa ou o balcão', Panificadoras: 'o balcão ou as mesas' };
+/** O nome vem de base pública e pode ter mudado; por isso nunca vai na mensagem. Textos editados que usam {empresa} viram "vocês". */
+export const noName = t => t
+  .replace(/(?<![\wÀ-ÿ])(olá|oi|bom dia|boa tarde|boa noite|\{periodo\}|\{saudacao\}),?[ \t]+(?:pessoal (?:de|da|do) )?\{empresa\}/gi, '$1')
+  .replace(/\b(de|d[ao]) \{empresa\}/gi, (_, p) => (p[0] === 'D' ? 'De' : 'de') + ' vocês')
+  .replace(/\b(para|com|a|por) \{empresa\}/gi, '$1 vocês')
+  .replace(/\b(e)m \{empresa\}|\bn[ao] \{empresa\}/gi, 'no negócio de vocês')
+  .replace(/(^|[.!?]\s+)\{empresa\}/gm, '$1O negócio de vocês')
+  .replace(/\{empresa\}/g, 'o negócio de vocês');
 export function fill(t, x, settings = {}, now = new Date()) {
+  t = noName(t);
   const h = now.getHours(), me = String(settings.me || 'Gustavo').trim(), agenda = leadProfile(x || {}) === 'agenda';
   const brand = agenda ? 'do SimpliAgenda' : `da ${String(settings.brand || 'NFC QR Code').trim()}`, user = String(settings.instagram ?? 'adesivo_nfcqrcode').trim().replace(/^(https?:\/\/)?(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
   if (!user) t = t.split('\n').filter(b => !b.includes('{instagram}')).join('\n').replace(/\n{3,}/g, '\n\n'); // sem Instagram, a linha some inteira
   const prices = [...(settings.prices || [])].map(p => p.min > 1 ? p : { ...p, min: 5 }).sort((a, b) => a.min - b.min).map(p => `• ${p.min} adesivos: ${brl(p.min * p.price)} (${brl(p.price)} cada)`).join('\n');
-  const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: agenda || !user ? `Meu nome é ${me}, sou ${brand}.` : `Sou o ${me}, da @${user}.`, nome: me, negocio: String(settings.brand || 'NFC QR Code').trim(), exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://www.instagram.com/${user}/`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
+  const v = { segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: agenda || !user ? `Meu nome é ${me}, sou ${brand}.` : `Sou o ${me}, da @${user}.`, nome: me, negocio: String(settings.brand || 'NFC QR Code').trim(), exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://www.instagram.com/${user}/`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
 }
 /** Separa o texto de objeções em grupos: [Grupo], "Objeção" e a resposta logo abaixo. */
