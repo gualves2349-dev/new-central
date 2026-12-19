@@ -9,37 +9,37 @@ export const TEXTS = {
   nfc: {
     wa1: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Estava procurando {tipo} aqui na região e achei vocês. Eu faço uns adesivos para {lugar}: o cliente encosta o celular e já abre a avaliação no Google, o Wi-Fi e o Instagram de vocês.
+Estava procurando {tipo} aqui na região e achei vocês. Eu faço uns adesivos para {lugar}: o cliente encosta o celular e abre uma página com o que vocês quiserem mostrar, como a avaliação no Google, o Instagram, o WhatsApp ou uma promoção.
 
 Posso te mandar uma foto para ver como fica?
 
 ${BYE}`,
     wa2: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Eu faço uns adesivos em que o cliente encosta o celular e abre a avaliação no Google, o Wi-Fi e o Instagram, tudo num lugar só. Achei que podia ficar legal aí em {empresa}.
+Eu faço uns adesivos em que o cliente encosta o celular e já consegue avaliar no Google, seguir o Instagram ou chamar no WhatsApp, sem ninguém da equipe precisar passar link. Achei que podia ficar legal aí em {empresa}.
 
 É mais fácil ver funcionando do que eu explicar por aqui. Posso te mandar um videozinho?
 
 ${BYE}`,
     wa3: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Posso te fazer uma pergunta? Quando o cliente está indo embora, vocês costumam pedir para ele avaliar no Google?
+Posso te fazer uma pergunta? Quando vocês querem que o cliente avalie no Google ou siga o Instagram, alguém da equipe precisa pedir ou passar o link?
 
-Pergunto porque, na correria, alguém precisa lembrar de pedir ou mandar o link, e quase sempre passa. Eu faço uns adesivos para {lugar} que cuidam disso: a pessoa encosta o celular e já cai na avaliação. O mesmo adesivo abre o Wi-Fi, o Instagram e, se vocês quiserem, uma pesquisa de satisfação.
+Pergunto porque eu faço uns adesivos para {lugar} que resolvem isso: a pessoa encosta o celular e abre uma página com o que vocês escolherem. Pode ter avaliação, WhatsApp, promoção, pesquisa de satisfação, o que fizer sentido aí.
 
 Quer ver uma foto?
 
 ${BYE}`,
     retorno: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Te chamei esses dias sobre os adesivos que abrem a avaliação no Google, o Wi-Fi e o Instagram. Conseguiu dar uma olhada?
+Te chamei esses dias sobre os adesivos que levam o cliente direto para a avaliação no Google, o Instagram e o que mais vocês quiserem. Conseguiu dar uma olhada?
 
 Se quiser, te mando uma foto por aqui ou passo aí e mostro funcionando, é coisa de 5 minutos. Como fica melhor para você?`,
     previa: `Perfeito! Para montar a prévia de {empresa}, me manda:
 
 1. O modelo: redondo ou retangular, padrão ou personalizado
 2. A quantidade
-3. Os links que vão na página: Google, Instagram, WhatsApp e, se tiver online, o cardápio
+3. O que vai na página. Pode escolher quantos quiser: avaliação no Google, Instagram, WhatsApp, promoções, pesquisa de satisfação, reservas, delivery, site, cardápio ou Wi-Fi
 4. Se for personalizado, a logo e as cores da marca
 
 Assim que ficar pronta, te mando para aprovar. Só produzo depois do seu ok.`,
@@ -66,23 +66,27 @@ Quantos pontos vocês gostariam de atender?`,
 
 Prazer! É você que cuida dessa parte de {empresa}, ou tem alguém melhor para eu falar?
 
-É rapidinho: eu faço uns adesivos para {lugar}. O cliente encosta o celular e já abre a avaliação no Google, o Wi-Fi e o Instagram de vocês.
+É rapidinho: eu faço uns adesivos para {lugar}. O cliente encosta o celular e abre uma página com o que vocês quiserem: avaliação no Google, Instagram, WhatsApp, promoção.
 
 Posso passar aí amanhã e te mostrar funcionando? São 5 minutos, fora do horário de movimento. Fica melhor de manhã ou à tarde?
 
 (Se preferir ver antes) Esse número tem WhatsApp? Te mando um vídeo agora e amanhã a gente se fala.`,
     visita: `1. Aproxime o celular da pessoa na amostra antes de explicar.
-2. Mostre a página: avaliação no Google, Wi-Fi, Instagram e, se o lugar tiver online, o cardápio.
-3. Pergunte: "Quantas mesas vocês têm? Ficaria melhor na mesa ou no porta-guardanapo?"
-4. Olhe o espaço: balcão, caixa e entrada também são bons pontos.
-5. Tem outras unidades? Ofereça para todas no mesmo pedido.
-6. Fale o total de duas quantidades e pergunte qual prefere.
-7. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
+2. Antes de falar dos links, pergunte: "O que vocês mais precisam pedir ou passar para o cliente hoje?"
+3. Mostre na página só o que combina com a resposta. Se o Wi-Fi é livre ou o cardápio é de papel, nem toque no assunto.
+4. Pergunte: "Quantas mesas vocês têm? Ficaria melhor na mesa ou no porta-guardanapo?"
+5. Olhe o espaço: balcão, caixa e entrada também são bons pontos.
+6. Tem outras unidades? Ofereça para todas no mesmo pedido.
+7. Fale o total de duas quantidades e pergunte qual prefere.
+8. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
     objecoes: `"Está caro"
 Dá para começar pelos pontos principais, como balcão e caixa, e colocar nas mesas depois. Quanto maior a quantidade, menor o valor de cada um.
 
 "Já uso cardápio de papel"
-Pode continuar com ele, sem problema. O adesivo é para o que o papel não faz: pegar o Wi-Fi, seguir no Instagram e avaliar no Google na hora.
+Pode continuar com ele, sem problema. A gente usa o adesivo para o que o papel não faz: receber avaliação no Google, ganhar seguidor e divulgar promoção.
+
+"Meu Wi-Fi é livre"
+Então nem precisa do Wi-Fi na página. No lugar, dá para colocar avaliação no Google, WhatsApp, promoções ou uma pesquisa de satisfação.
 
 "Já tenho QR Code"
 Ótimo, o cliente já está acostumado. A diferença é achar tudo num lugar só e poder só aproximar o celular.
