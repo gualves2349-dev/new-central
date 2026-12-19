@@ -135,6 +135,7 @@ function render() {
   if (keep) { const n = document.getElementById(keep[0]); n?.focus(); try { n?.setSelectionRange(keep[1], keep[1]); } catch { /* campo sem cursor */ } }
 }
 
+const PHOTOS = [['foto-redondo.png', 'Redondo'], ['foto-retangular.png', 'Retangular'], ['modelo-redondo.png', 'Com Wi-Fi']];
 const svg = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = { hoje: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), clientes: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), buscar: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), pedidos: svg('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'), mais: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>') };
 function viewMore() {
@@ -179,7 +180,7 @@ function focus(x) {
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
   <div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>
   ${kind === 'whatsapp' ? `<label class="vr">Versão da mensagem<select id="variant">${Object.entries(VARIANTS).map(([k, l]) => `<option value="${k}" ${k === vk ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-  ${kind === 'modelos' && profile === 'nfc' ? `<div class="photo"><img src="modelo-redondo.png" alt="Adesivo redondo padrão" width="84" height="84"><div><b>Mande a foto junto</b><p>${touch ? 'Compartilhe ou segure a foto para salvar.' : 'Copie, abra a conversa e cole com Ctrl+V.'}</p><div class="row"><button class="btn sm" data-act="photo">${touch ? 'Compartilhar foto' : 'Copiar foto'}</button><a class="btn sm" href="modelo-redondo.png" target="_blank" rel="noopener">Abrir</a></div></div></div>` : ''}
+  ${kind === 'modelos' && profile === 'nfc' ? `<div class="photo"><b>Fotos para mandar junto</b><p>${touch ? 'Toque em uma foto para compartilhar no WhatsApp.' : 'Clique em uma foto para copiar e cole na conversa com Ctrl+V.'}</p><div class="pics">${PHOTOS.map(([f, l]) => `<button data-act="photo" data-f="${f}"><img src="${f}" alt="" loading="lazy">${l}</button>`).join('')}</div>${touch ? '<button class="btn sm" data-act="photo" data-f="foto-redondo.png,foto-retangular.png">Compartilhar as duas primeiras</button>' : ''}</div>` : ''}
   <textarea id="msg" aria-label="Roteiro: ${KINDS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
   <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>
   <p class="links">${tel ? `<a href="https://wa.me/55${waNumber(x) || tel}" data-wame target="_blank" rel="noopener">Não abriu? Usar o WhatsApp Web</a>` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent(g)}" target="_blank" rel="noopener">Procurar no Google</a>${x.address || x.lat ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, 'Joinville'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Ver no mapa</a>` : ''}${/^https?:/i.test(x.website || '') ? `<a href="${esc(x.website)}" target="_blank" rel="noopener">Site</a>` : ''}<button class="link" data-edit="${esc(x.id)}">Editar dados</button></p>
@@ -320,12 +321,14 @@ wa: () => {
     ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : 'whatsapp'; ui.sentVariant = variant(x); document.querySelector('.focus')?.classList.add('sent');
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
   },
-  photo: async () => {
-    const blob = await (await fetch('modelo-redondo.png')).blob(), file = new File([blob], 'adesivo-modelo-redondo.png', { type: 'image/png' });
+  photo: async (_, b) => {
+    const names = b.dataset.f.split(',');
     try {
-      if (touch && navigator.canShare?.({ files: [file] })) return await navigator.share({ files: [file] });
-      if (touch) throw Error('sem compartilhamento'); await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); toast('Foto copiada. Cole na conversa com Ctrl+V.');
-    } catch (e) { if (e.name !== 'AbortError') toast('Toque em Abrir e salve a foto para enviar.'); }
+      const files = await Promise.all(names.map(async n => new File([await (await fetch(n)).blob()], n.replace('foto-', 'adesivo-'), { type: 'image/png' })));
+      if (touch && navigator.canShare?.({ files })) return await navigator.share({ files });
+      if (touch) return void window.open(names[0], '_blank', 'noopener');
+      await navigator.clipboard.write([new ClipboardItem({ 'image/png': files[0] })]); toast('Foto copiada. Cole na conversa com Ctrl+V.');
+    } catch (e) { if (e.name !== 'AbortError') { toast('Abri a foto. Salve para enviar.'); window.open(names[0], '_blank', 'noopener'); } }
   },
   prev: () => step(-1), next: () => step(1), list: () => { ui.list = true; render(); },
   copymsg: async () => { await copy($('#msg').value); toast('Texto copiado.'); }, copytel: async () => { await copy(R.fmtPhone(R.leadPhone(byId(ui.focus)))); toast('Telefone copiado.'); },

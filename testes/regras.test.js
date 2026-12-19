@@ -73,7 +73,7 @@ test('roteiros: nada fica sem preencher, saudação pelo horário e preços da t
  const at=h=>new Date(2026,11,21,h);
  for(const p of ['nfc','agenda'])for(const t of Object.values(TEXTS[p]))assert.ok(!/[{}]|undefined/.test(fill(t,{name:'X',segment:'Restaurantes'},S)),t);
  assert.match(fill('{saudacao}',{},S,at(9)),/Bom dia/);assert.match(fill('{saudacao}',{},S,at(15)),/Boa tarde/);assert.match(fill('{saudacao}',{},S,at(20)),/Boa noite/);
- assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Eu sou o Gustavo, da NFC QR Code.');
+ assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Meu nome é Gustavo, sou da NFC QR Code.');
  assert.ok(!/Instagram:/.test(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.modelos,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:ig}),/Instagram: https:\/\/instagram\.com\/loja\.nfc\n/);
  const pr=fill('{precos}',{},S);assert.match(pr,/5 adesivos: R\$\s150/);assert.match(pr,/10 adesivos: R\$\s250/);assert.match(pr,/20 adesivos: R\$\s400/);
 });
@@ -87,4 +87,7 @@ test('mensagem para interessado não volta o status; proposta avança',()=>{
  assert.equal(R.outcome(x,'enviado',T,{kind:'proposta'}).status,'Proposta');assert.equal(R.outcome(L(),'enviado',T,{kind:'proposta'}).status,'Contato realizado');
 });
 test('primeira mensagem nunca oferece prévia',()=>{for(const k of ['wa1','wa2','wa3'])assert.ok(!/prévia/i.test(TEXTS.nfc[k]),k)});
-test('primeira mensagem, retorno e ligação não dependem de cardápio nem de Wi-Fi',()=>{for(const k of ['wa1','wa2','wa3','retorno','ligacao'])assert.ok(!/cardápio|wi-?fi/i.test(TEXTS.nfc[k]),k)});
+test('exemplos mudam por segmento e o tom não volta a ser informal',()=>{
+ const seen=new Set();for(const seg of [...R.NFC_SEGMENTS,'Outro'])seen.add(fill(TEXTS.nfc.wa1,{name:'X',segment:seg},S));assert.equal(seen.size,R.NFC_SEGMENTS.length+1);
+ for(const k of ['wa1','wa2','wa3','retorno','modelos','proposta','previa','ligacao'])assert.ok(!/uns adesivos|videozinho|te mand|🙂|^Oi/i.test(TEXTS.nfc[k]),k);
+});
