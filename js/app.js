@@ -130,7 +130,7 @@ const badge = x => x.noWhatsapp64 && R.statusOf(x) === 'Novo' ? '<span class="st
 function render() {
   if (!user) return;
   const due = R.dueReturns(mine(), today()).length, open = mine().filter(isOrder).length;
-  $('#nav').innerHTML = VIEWS.filter(v => v[0] !== 'pedidos' || profile === 'nfc').map(([k, l]) => `<button data-go="${k}" ${ui.view === k ? 'aria-current="page"' : ''}>${l}${k === 'hoje' && due ? `<em>${due}</em>` : k === 'pedidos' && open ? `<em>${open}</em>` : ''}</button>`).join('');
+  $('#nav').innerHTML = VIEWS.filter(v => v[0] !== 'pedidos' || profile === 'nfc').map(([k, l]) => `<button data-go="${k}" ${ui.view === k ? 'aria-current="page"' : ''}>${ICON[k]}<span>${l}</span>${k === 'hoje' && due ? `<em>${due}</em>` : k === 'pedidos' && open ? `<em>${open}</em>` : ''}</button>`).join('');
   const M = [['hoje', 'Hoje'], ['clientes', 'Clientes'], ['buscar', 'Buscar'], ...(profile === 'nfc' ? [['pedidos', 'Pedidos']] : []), ['mais', 'Mais']], cur = ['roteiros', 'config'].includes(ui.view) ? 'mais' : ui.view;
   $('#tabbar').innerHTML = M.map(([k, l]) => `<button data-go="${k}" ${cur === k ? 'aria-current="page"' : ''}>${ICON[k]}<span>${l}</span>${k === 'hoje' && due ? `<em>${due}</em>` : k === 'pedidos' && open ? `<em>${open}</em>` : ''}</button>`).join('');
   document.body.dataset.view = ui.view;
@@ -141,9 +141,12 @@ function render() {
 }
 
 const svg = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-const ICON = { hoje: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), clientes: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), buscar: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), pedidos: svg('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'), mais: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>') };
+const ICON = { hoje: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), clientes: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), buscar: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), pedidos: svg('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'), roteiros: svg('<path d="M5 20V11M12 20V4M19 20v-6"/>'), config: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>'), mais: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>') };
+const themeNow = () => { try { return localStorage.getItem('cvia-tema') || 'auto'; } catch { return 'auto'; } };
+const themePick = () => `<div class="theme" role="group" aria-label="Aparência">${[['light', 'Claro'], ['dark', 'Escuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" data-theme-set="${k}" aria-pressed="${themeNow() === k}">${l}</button>`).join('')}</div>`;
+document.addEventListener('click', e => { const b = e.target.closest('[data-theme-set]'); if (!b) return; try { localStorage.setItem('cvia-tema', b.dataset.themeSet); } catch { /* sem armazenamento */ } window.applyTheme(b.dataset.themeSet); document.querySelectorAll('[data-theme-set]').forEach(x => x.setAttribute('aria-pressed', x.dataset.themeSet === b.dataset.themeSet)); });
 function viewMore() {
-  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Resultados</span><span class="cs">Quantos chegaram em cada etapa</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
+  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Resultados</span><span class="cs">Quantos chegaram em cada etapa</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><div class="box"><span class="cn">Aparência</span>${themePick()}</div><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
 }
 function viewToday() {
   const s = R.dayStats(mine(), settings, today()), q = queue(), pend = q.filter(x => !R.handled(x, today())), done = q.filter(x => R.handled(x, today())), due = R.dueReturns(mine(), today());
@@ -159,8 +162,8 @@ function viewToday() {
   else if (!q.length && !list.length && ui.tab === 'fila') body = `<div class="empty"><h2>Monte a lista de hoje</h2><p>Escolho ${settings.batch} empresas com telefone, próximas umas das outras e com mais chance de usar vários adesivos.</p>${baseError ? `<p class="err">${esc(baseError)}</p>` : ''}<button class="btn gold" data-act="start">Montar lista de hoje</button></div>`;
   else if (!list.length) body = ui.tab === 'fila' ? endOfQueue(s) : `<div class="empty"><p>${ui.tab === 'retornos' ? 'Nenhum retorno marcado para hoje.' : 'Nenhum contato registrado hoje ainda.'}</p></div>`;
   else body = `<div class="work ${ui.list ? 'showlist' : ''}"><ol class="list">${list.map(card).join('')}</ol>${focus(byId(ui.focus))}</div>`;
-  return `<header class="goal"><div><p class="date">${esc(date)}</p><h1>${s.closed} de ${settings.goal} vendas hoje</h1><p>${msg}</p></div><div class="slots" role="img" aria-label="${s.closed} de ${settings.goal} vendas">${slots}</div></header>
-  <dl class="stats"><div><dt>Na fila</dt><dd>${s.pending}</dd></div><div><dt>Contatados</dt><dd>${s.contacted}<small> de até ${settings.cap}</small></dd></div><div><dt>Interessados</dt><dd>${s.accepted}</dd></div><div><dt>Vendas</dt><dd>${s.closed}</dd></div>${profile === 'nfc' ? `<div><dt>Valor vendido</dt><dd>${R.brl(s.revenue)}</dd></div>` : ''}</dl>
+  return `<div class="hero"><header class="goal"><div><p class="date">${esc(date)}</p><h1>${s.closed} de ${settings.goal} vendas hoje</h1><p>${msg}</p></div><div class="slots" role="img" aria-label="${s.closed} de ${settings.goal} vendas">${slots}</div></header>
+  <dl class="stats"><div><dt>Na fila</dt><dd>${s.pending}</dd></div><div><dt>Contatados</dt><dd>${s.contacted}<small> de até ${settings.cap}</small></dd></div><div><dt>Interessados</dt><dd>${s.accepted}</dd></div><div><dt>Vendas</dt><dd>${s.closed}</dd></div>${profile === 'nfc' ? `<div><dt>Valor vendido</dt><dd>${R.brl(s.revenue)}</dd></div>` : ''}</dl></div>
   <div class="bar"><div class="tabs">${[['fila', 'Fila', pend.length], ['retornos', 'Retornos', due.length], ['feitos', 'Feitos hoje', done.length]].map(([k, l, n]) => `<button data-tab="${k}" aria-pressed="${ui.tab === k}">${l} <b>${n}</b></button>`).join('')}</div>
   <div class="row">${list.length ? '<button class="btn" data-act="route">Abrir rota no mapa</button>' : ''}${q.length ? `<button class="btn" data-act="more">Trazer mais ${settings.batch}</button>` : ''}</div></div>${body}${week()}`;
 }
@@ -198,7 +201,7 @@ function focus(x) {
   const tel = R.leadPhone(x), e = R.evaluate(x, profile), kind = ui.script || kindFor(x);
   const vk = variant(x), text = messageFor(x, kind), at = ui.cards.indexOf(x.id);
   const g = [x.name, x.city || 'Joinville', 'telefone WhatsApp'].join(' ');
-  return `<article class="focus ${ui.sent === x.id ? 'sent' : ''}" aria-label="Contato atual"><div class="pager"><button class="btn sm" data-act="prev" ${at > 0 ? '' : 'disabled'} aria-label="Anterior">‹</button><button class="link" data-act="list">${at + 1} de ${ui.cards.length} · ver lista</button><button class="btn sm" data-act="next" ${at < ui.cards.length - 1 ? '' : 'disabled'} aria-label="Próxima">›</button></div><div class="fh"><div><h2>${esc(x.name)}</h2><p>${esc(x.segment)}${x.address ? ` · ${esc(x.address)}` : ''}</p></div>${tierTag(x)}</div>
+  return `<article class="focus ${ui.sent === x.id ? 'sent' : ''}" aria-label="Contato atual"><div class="pager"><button class="btn sm" data-act="prev" ${at > 0 ? '' : 'disabled'} aria-label="Anterior">‹</button><button class="link" data-act="list">${at + 1} de ${ui.cards.length} · ver lista</button><button class="btn sm" data-act="next" ${at < ui.cards.length - 1 ? '' : 'disabled'} aria-label="Próxima">›</button></div><div class="fmain"><div class="fh"><div><h2>${esc(x.name)}</h2><p>${esc(x.segment)}${x.address ? ` · ${esc(x.address)}` : ''}</p></div>${tierTag(x)}</div>
   <ul class="why">${e.why.slice(1).map(w => `<li>${esc(w)}</li>`).join('')}${x.attempts ? `<li>${plural(x.attempts, 'contato anterior', 'contatos anteriores')}</li>` : ''}</ul>
   ${x.notes ? `<p class="notes">${esc(x.notes)}</p>` : ''}
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
@@ -207,9 +210,9 @@ function focus(x) {
   <textarea id="msg" aria-label="Roteiro: ${KINDS[kind] || STEPS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
   <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>
   ${SENDABLE.has(kind) ? attBox(attKey(x, kind)) : ''}
-  <p class="links">${tel ? `<a href="https://wa.me/55${waNumber(x) || tel}" data-wame target="_blank" rel="noopener">Não abriu? Usar o WhatsApp Web</a>` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent(g)}" target="_blank" rel="noopener">Procurar no Google</a>${x.address || x.lat ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, 'Joinville'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Ver no mapa</a>` : ''}${/^https?:/i.test(x.website || '') ? `<a href="${esc(x.website)}" target="_blank" rel="noopener">Site</a>` : ''}<button class="link" data-edit="${esc(x.id)}">Editar dados</button></p>
-  <h3>Como foi?</h3><div class="outs">${OUT.map(([k, l, n]) => `<button class="out o-${k}" data-out="${k}"><kbd>${n}</kbd>${l}</button>`).join('')}</div>
-  <p class="links"><button class="link" data-act="client">Já é meu cliente</button><button class="link" data-act="discard">Não serve, trocar por outra</button></p></article>`;
+  </div><div class="fside"><h3>Como foi?</h3><div class="outs">${OUT.map(([k, l, n]) => `<button class="out o-${k}" data-out="${k}"><kbd>${n}</kbd>${l}</button>`).join('')}</div>
+  <p class="links"><button class="link" data-act="client">Já é meu cliente</button><button class="link" data-act="discard">Não serve, trocar por outra</button></p>
+  <p class="links">${tel ? `<a href="https://wa.me/55${waNumber(x) || tel}" data-wame target="_blank" rel="noopener">Não abriu? Usar o WhatsApp Web</a>` : ''}<a href="https://www.google.com/search?q=${encodeURIComponent(g)}" target="_blank" rel="noopener">Procurar no Google</a>${x.address || x.lat ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent([x.name, x.address, 'Joinville'].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Ver no mapa</a>` : ''}${/^https?:/i.test(x.website || '') ? `<a href="${esc(x.website)}" target="_blank" rel="noopener">Site</a>` : ''}<button class="link" data-edit="${esc(x.id)}">Editar dados</button></p></div></article>`;
 }
 function week() {
   const days = Array.from({ length: 7 }, (_, i) => R.addDays(today(), -i)), l = mine(), c = (k, d) => l.filter(x => x[k] === d).length;
@@ -280,14 +283,14 @@ function viewScripts() {
   if (profile === 'nfc') {
     const l = mine(), n = k => l.filter(x => stepsDone(x).includes(k)).length, any = n('e1'), ok = l.filter(x => stepsDone(x).length && x.acceptedOn).length, sold = l.filter(x => stepsDone(x).length && x.closedOn).length;
     return `<header class="top"><div><h1>Resultados</h1><p>Quantas empresas chegaram em cada etapa.</p></div></header>
-    ${any ? `<div class="scroll vres"><table><tbody>${[...Object.entries(STEPS).map(([k, v], i) => [`Etapa ${i + 1} · ${v}`, n(k)]), ['Tiveram interesse', ok], ['Fecharam', sold]].map(([a, v]) => `<tr><td>${a}</td><td class="n">${v}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Os números aparecem depois do primeiro envio.</p></div>'}<p class="links"><button class="link" data-go="config">Editar mensagens em Configurações</button></p>`;
+    ${any ? `<ul class="funnel">${[...Object.entries(STEPS).map(([k, v], i) => [`Etapa ${i + 1}: ${v}`, n(k)]), ['Tiveram interesse', ok, 1], ['Fecharam venda', sold, 1]].map(([a, v, w]) => `<li class="${w ? 'win' : ''}"><span>${a}</span><i style="--w:${Math.min(100, Math.round(v / any * 100))}%"></i><b>${v}</b></li>`).join('')}</ul>` : '<div class="empty"><p>Os números aparecem depois do primeiro envio.</p></div>'}<p class="links"><button class="link" data-go="config">Editar mensagens em Configurações</button></p>`;
   }
   const res = results(mine()), any = res.some(r => r.sent);
   return `<header class="top"><div><h1>Roteiros</h1><p>A primeira mensagem tem três versões. A Central alterna entre elas e mostra qual traz mais interessados.</p></div></header>
   ${any ? `<div class="scroll vres"><table><thead><tr><th>Versão</th><th class="n">Enviadas</th><th class="n">Interessados</th><th class="n">Vendas</th></tr></thead><tbody>${res.filter(r => VARIANTS[r.k]).map(r => `<tr><td>${VARIANTS[r.k]}</td><td class="n">${r.sent}</td><td class="n">${r.ok}</td><td class="n">${r.sold}</td></tr>`).join('')}</tbody></table></div>` : ''}
   ${editor2()}`;
 }
-const sec = (id, title, sub, html) => `<details class="sec" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span></summary><div class="in">${html}</div></details>`;
+const sec = (id, title, sub, html) => `<details class="sec${['msg', 'ex'].includes(id) ? ' big' : ''}" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span></summary><div class="in">${html}</div></details>`;
 const exPreview = () => fill(script(settings, profile, 'e1') + '\n\n' + script(settings, profile, 'e2'), { name: 'Exemplo', segment: ui.eseg }, { ...settings, segments: { ...settings.segments, [ui.eseg]: { needs: $('#eneeds')?.value ?? segmentText(settings, ui.eseg, 'needs'), examples: $('#eexamples')?.value ?? segmentText(settings, ui.eseg, 'examples') } } });
 function viewConfig() {
   const nfc = profile === 'nfc';
@@ -456,6 +459,7 @@ $('#loginForm').onsubmit = async e => { e.preventDefault(); const b = $('#loginB
 
 /* ---------- início ---------- */
 let day = today(); setInterval(() => { if (today() !== day) { day = today(); ui.focus = null; render(); } }, 60000);
+$('#themeBox').innerHTML = themePick();
 try {
   db = await connect(demo);
   fetch('api/ai/status').then(r => r.json()).then(x => { aiReady = !!x.configured && profile === 'nfc'; }).catch(() => {});

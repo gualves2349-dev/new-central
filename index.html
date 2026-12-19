@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0d1a33"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Central"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icone.png"><link rel="manifest" href="manifest.json">
-<title>Central de Vendas IA</title><link rel="icon" type="image/png" href="icone.png"><link rel="stylesheet" href="app.css"><script>
+<title>Central de Vendas IA</title><link rel="icon" type="image/png" href="icone.png"><script>
+// Aparência: aplicada antes de desenhar a tela, para não piscar.
+window.applyTheme = t => { const d = t === 'dark' || (t !== 'light' && matchMedia('(prefers-color-scheme:dark)').matches); document.documentElement.dataset.theme = d ? 'dark' : 'light'; document.querySelector('meta[name=theme-color]').content = d ? '#070d1a' : '#0d1a33'; };
+window.savedTheme = () => { try { return localStorage.getItem('cvia-tema') || 'auto'; } catch { return 'auto'; } };
+applyTheme(savedTheme()); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', () => applyTheme(savedTheme()));
+</script><link rel="stylesheet" href="app.css"><script>
 // Ao abrir, confere se saiu versão nova; se saiu, troca os arquivos guardados no aparelho e recarrega uma vez.
 (async () => {
   try {
@@ -27,7 +32,7 @@
   <aside class="side">
     <div class="brand"><i class="mark"></i><b>Central de Vendas</b></div>
     <nav id="nav" aria-label="Principal"></nav>
-    <div class="side-foot"><label>Perfil comercial<select id="profile"><option value="nfc">Adesivos NFC + QR Code</option><option value="agenda">SimpliAgenda</option></select></label>
+    <div class="side-foot"><div><p>Aparência</p><div id="themeBox"></div></div><label>Perfil comercial<select id="profile"><option value="nfc">Adesivos NFC + QR Code</option><option value="agenda">SimpliAgenda</option></select></label>
     <div class="who"><span id="who"></span><button class="link" id="logout">Sair</button></div></div>
   </aside>
   <main id="view" tabindex="-1"></main>
