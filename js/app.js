@@ -16,7 +16,7 @@ let db, user = null, stopWatch = null, loaded = false, filling = false, aiReady 
 let all = [], raw = [], base = [], removed = 0, baseInfo = '', baseError = '';
 let settings = { ...structuredClone(R.DEFAULTS), ...store.get(CFG, {}) };
 const ui = { view: 'hoje', tab: 'fila', focus: null, script: null, status: 'todos', q: '', seg: 'todos', show: 50, sel: new Set(),
-  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'wa1', busy: false, sent: null, list: false, pick: {}, cards: [], open: new Set(), eseg: 'Restaurantes', dirty: false, hold: null, attSent: false };
+  bq: '', bseg: 'todos', bphone: true, bnew: true, bunits: false, bshow: 50, bsel: new Set(), rkind: 'e1', busy: false, sent: null, list: false, pick: {}, cards: [], open: new Set(), eseg: 'Restaurantes', dirty: false, hold: null, attSent: false };
 let profile = localStorage.getItem('cvia-profile') === 'agenda' ? 'agenda' : 'nfc';
 const today = () => R.dayKey();
 const mine = () => all.filter(x => R.leadProfile(x) === profile);
@@ -93,7 +93,7 @@ async function register(id, kind, extra) {
   const stay = step && CHAIN[step] && extra?.stay !== false; ui.hold = stay ? id : null;
   if (stay) { ui.focus = id; ui.script = CHAIN[step]; render(); if (phone()) scrollTo(0, 0); }
   else if (ui.view === 'hoje') { ui.focus = ui.tab === 'fila' ? pending[0]?.id || null : null; render(); }
-  toast(stay ? `${STEPS[step]} enviada. Agora: ${STEPS[CHAIN[step]].toLowerCase()}.`.replace('Vídeo enviada', 'Vídeo enviado') : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, () => guard(async () => { await db.update(id, before); ui.focus = id; render(); }));
+  toast(stay ? `${STEPS[step]} enviada. Agora: ${STEPS[CHAIN[step]].toLowerCase()}.`.replace('Vídeo enviada', 'Vídeo enviado') : `${R.shortName(x.name)}: ${OUT.find(o => o[0] === kind)[1].toLowerCase()}.`, () => guard(async () => { await db.update(id, before); ui.focus = ui.hold = id; ui.script = step; render(); }));
   topUp();
 }
 function askSale(id) {
@@ -119,7 +119,7 @@ function openDialog(html, setup, cls = '') {
 }
 
 /* ---------- telas ---------- */
-const VIEWS = [['hoje', 'Hoje'], ['clientes', 'Clientes'], ['buscar', 'Buscar empresas'], ['pedidos', 'Pedidos'], ['roteiros', 'Roteiros'], ['config', 'Configurações']];
+const VIEWS = [['hoje', 'Hoje'], ['clientes', 'Clientes'], ['buscar', 'Buscar empresas'], ['pedidos', 'Pedidos'], ['roteiros', 'Resultados'], ['config', 'Configurações']];
 const queue = () => R.inQueue(mine(), today()).sort((a, b) => (a.lat && b.lat ? 0 : 0) || R.evaluate(b, profile).score - R.evaluate(a, profile).score);
 const tierTag = x => { const e = R.evaluate(x, profile); return `<span class="tier ${e.tier === 'Alta' ? 'hi' : e.tier === 'Média' ? 'mid' : 'lo'}" title="${esc(e.why.join(' · '))}">${e.tier}</span>`; };
 const SLUG = { Novo: 'novo', 'Contato pendente': 'pend', 'Contato realizado': 'feito', 'Aguardando retorno': 'espera', Interessado: 'sim', Proposta: 'sim', Fechado: 'ok', 'Sem interesse': 'nao', Descartado: 'nao' };
@@ -143,7 +143,7 @@ function render() {
 const svg = p => `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = { hoje: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>'), clientes: svg('<path d="M4 6h16M4 12h16M4 18h10"/>'), buscar: svg('<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>'), pedidos: svg('<path d="M5 4h14v16H5zM9 9h6M9 13h6"/>'), mais: svg('<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/>') };
 function viewMore() {
-  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Roteiros</span><span class="cs">Qual versão converte mais</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
+  return `<header class="top"><h1>Mais</h1></header><div class="menu"><button class="card" data-go="roteiros"><span class="cn">Resultados</span><span class="cs">Quantos chegaram em cada etapa</span></button><button class="card" data-go="config"><span class="cn">Configurações</span><span class="cs">Mensagens, exemplos, preços e meta</span></button><button class="card" data-act="profile"><span class="cn">Trocar para ${profile === 'nfc' ? 'SimpliAgenda' : 'Adesivos NFC + QR Code'}</span><span class="cs">Perfil comercial atual: ${profile === 'nfc' ? 'Adesivos NFC + QR Code' : 'SimpliAgenda'}</span></button><button class="card" data-act="logout"><span class="cn">Sair</span><span class="cs">${esc(demo ? 'Modo exemplo' : user.email || '')}</span></button></div><p class="hint">Versão ${esc(localStorage.getItem('cvia-versao') || 'local')}</p>`;
 }
 function viewToday() {
   const s = R.dayStats(mine(), settings, today()), q = queue(), pend = q.filter(x => !R.handled(x, today())), done = q.filter(x => R.handled(x, today())), due = R.dueReturns(mine(), today());
@@ -260,27 +260,43 @@ function viewOrders() {
   const o = mine().filter(x => R.statusOf(x) === 'Fechado' && x.closedOn), open = o.filter(isOrder), done = o.filter(x => !isOrder(x));
   return `<header class="top"><div><h1>Pedidos</h1><p>Da venda até a entrega, para não esquecer nenhuma etapa.</p></div></header>${open.length ? `<div class="orders">${open.map(x => { const q = Number(x.quantity) || 0, t = Math.min(Number(x.tagsDone) || 0, q || 1e9); return `<article class="order"><h2>${esc(x.name)}</h2><p>${q ? plural(q, 'adesivo', 'adesivos') : 'Quantidade não informada'}${x.closedValue ? ` · ${R.brl(x.closedValue)}` : ''}</p><ul>${PROD.map(([k, l]) => `<li><label class="ck"><input type="checkbox" data-step="${k}" data-id="${esc(x.id)}" ${x.production?.[k] ? 'checked' : ''}>${l}</label></li>`).join('')}</ul>${q ? `<div class="tags"><span>Tags gravadas: <b>${t}</b> de ${q}</span><button class="btn sm" data-tag="-1" data-id="${esc(x.id)}" ${t ? '' : 'disabled'} aria-label="Tirar uma tag">−</button><button class="btn sm" data-tag="1" data-id="${esc(x.id)}" ${t < q ? '' : 'disabled'} aria-label="Somar uma tag">+</button></div>` : ''}</article>`; }).join('')}</div>` : '<div class="empty"><p>Nenhum pedido em andamento. Quando você marcar “Fechou venda”, ele aparece aqui.</p></div>'}${done.length ? `<p class="hint">${plural(done.length, 'pedido entregue', 'pedidos entregues')}.</p>` : ''}`;
 }
+const waHtml = t => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
 const EX = () => ({ name: 'Cantina Exemplo', segment: segs()[0] });
-const msgNames = () => ({ ...(byStep(settings, profile) ? Object.fromEntries(Object.entries(STEPS).map(([k, l], i) => [k, `Etapa ${i + 1} · ${l}`])) : {}), ...VARIANTS, ...Object.fromEntries(Object.entries(KINDS).filter(([i]) => i !== 'whatsapp')) });
-const editor2 = () => { if (!msgNames()[ui.rkind]) ui.rkind = Object.keys(msgNames())[0]; const k = ui.rkind, t = script(settings, profile, k); return `<label>Mensagem<select id="rkind">${Object.entries(msgNames()).map(([i, l]) => `<option value="${i}" ${k === i ? 'selected' : ''}>${VARIANTS[i] ? byStep(settings, profile) ? 'Mensagem única ' : 'Primeira mensagem ' : ''}${l}</option>`).join('')}</select></label>
-  <div class="two"><div><label>Texto<textarea id="rtext" rows="14">${esc(t)}</textarea></label><p class="hint">Preenche sozinho: ${TAGS}</p><div class="row"><button type="button" class="btn gold" data-act="rsave">Salvar mensagem</button><button type="button" class="btn" data-act="rreset">Voltar ao texto sugerido</button></div></div><div>${SENDABLE.has(k) || VARIANTS[k] ? attBox(k, true) : ''}<h3>Como fica</h3><pre id="rprev">${esc(fill(t, EX(), settings))}</pre></div></div>`; };
+const others = () => Object.entries(KINDS).filter(([k]) => profile === 'agenda' ? k !== 'whatsapp' : !['whatsapp', 'modelos'].includes(k));
+const firsts = () => profile === 'nfc' ? Object.entries(STEPS).map(([k, l], i) => [k, `Etapa ${i + 1}`, l]) : Object.entries(VARIANTS).map(([k, l]) => [k, l.split(' · ')[0], l.split(' · ')[1]]);
+const WHEN = { e1: 'Primeiro contato. Diz quem você é e o que oferece.', e2: 'Vai logo depois da apresentação, para a pessoa responder.', e3: 'Mande quando a pessoa responder.', e4: 'Mande depois do vídeo, para ela escolher o formato.', proposta: 'Mande quando a pessoa pedir os valores.', previa: 'Mande quando a pessoa topar e quiser ver a arte.', retorno: 'Mande para quem não respondeu.', ligacao: 'Roteiro para falar ao telefone.', visita: 'Passo a passo para a visita.', objecoes: 'Respostas para as dúvidas mais comuns.' };
+const editor2 = () => {
+  const F = firsts(), O = others(); if (![...F, ...O].some(([k]) => k === ui.rkind)) ui.rkind = F[0][0];
+  const k = ui.rkind, t = script(settings, profile, k), mineText = t !== TEXTS[profile][k];
+  return `<ol class="steps n${F.length}">${F.map(([i, n, l]) => `<li><button type="button" data-rkind="${i}" aria-pressed="${k === i}"><i>${n}</i>${l}</button></li>`).join('')}</ol>
+  <label class="vr">Outras mensagens<select id="rother"><option value="">Escolher…</option>${O.map(([i, l]) => `<option value="${i}" ${k === i ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  ${WHEN[k] && profile === 'nfc' ? `<p class="hint">${WHEN[k]}</p>` : ''}
+  <div class="two"><div><h3>Como o cliente recebe</h3><pre id="rprev">${waHtml(fill(t, EX(), settings))}</pre></div><div>${SENDABLE.has(k) || VARIANTS[k] ? attBox(k, true) : ''}
+  <details class="edit" data-sec="edit" ${ui.open.has('edit') ? 'open' : ''}><summary>Editar o texto${mineText ? ' (alterado por você)' : ''}</summary><label>Texto<textarea id="rtext" rows="14">${esc(t)}</textarea></label>
+  <p class="hint">O que está entre chaves a Central troca sozinha para cada empresa. Toque para incluir no texto:</p><div class="vars">${TAGS.map(([f, l]) => `<button type="button" data-act="addvar" data-f="${f}">${l}<small>{${f}}</small></button>`).join('')}</div>
+  <div class="row"><button type="button" class="btn gold" data-act="rsave">Salvar mensagem</button><button type="button" class="btn" data-act="rreset">Voltar ao texto sugerido</button></div></details></div></div>`;
+};
 function viewScripts() {
+  if (profile === 'nfc') {
+    const l = mine(), n = k => l.filter(x => stepsDone(x).includes(k)).length, any = n('e1'), ok = l.filter(x => stepsDone(x).length && x.acceptedOn).length, sold = l.filter(x => stepsDone(x).length && x.closedOn).length;
+    return `<header class="top"><div><h1>Resultados</h1><p>Quantas empresas chegaram em cada etapa.</p></div></header>
+    ${any ? `<div class="scroll vres"><table><tbody>${[...Object.entries(STEPS).map(([k, v], i) => [`Etapa ${i + 1} · ${v}`, n(k)]), ['Tiveram interesse', ok], ['Fecharam', sold]].map(([a, v]) => `<tr><td>${a}</td><td class="n">${v}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty"><p>Os números aparecem depois do primeiro envio.</p></div>'}<p class="links"><button class="link" data-go="config">Editar mensagens em Configurações</button></p>`;
+  }
   const res = results(mine()), any = res.some(r => r.sent);
   return `<header class="top"><div><h1>Roteiros</h1><p>A primeira mensagem tem três versões. A Central alterna entre elas e mostra qual traz mais interessados.</p></div></header>
-  ${any ? `<div class="scroll vres"><table><thead><tr><th>Versão</th><th class="n">Enviadas</th><th class="n">Interessados</th><th class="n">Vendas</th></tr></thead><tbody>${res.map(r => `<tr><td>${VARIANTS[r.k] || 'Em etapas'}</td><td class="n">${r.sent}</td><td class="n">${r.ok}${r.sent >= 10 ? ` (${Math.round(r.ok / r.sent * 100)}%)` : ''}</td><td class="n">${r.sold}</td></tr>`).join('')}</tbody></table></div><p class="hint">${res.filter(r => r.sent).every(r => r.sent >= 30) ? 'Já dá para comparar.' : 'Espere umas 30 mensagens de cada versão antes de concluir qual é melhor.'}</p>` : ''}
+  ${any ? `<div class="scroll vres"><table><thead><tr><th>Versão</th><th class="n">Enviadas</th><th class="n">Interessados</th><th class="n">Vendas</th></tr></thead><tbody>${res.filter(r => VARIANTS[r.k]).map(r => `<tr><td>${VARIANTS[r.k]}</td><td class="n">${r.sent}</td><td class="n">${r.ok}</td><td class="n">${r.sold}</td></tr>`).join('')}</tbody></table></div>` : ''}
   ${editor2()}`;
 }
 const sec = (id, title, sub, html) => `<details class="sec" data-sec="${id}" ${ui.open.has(id) ? 'open' : ''}><summary><b>${title}</b><span>${sub}</span></summary><div class="in">${html}</div></details>`;
-const exPreview = () => fill(script(settings, profile, 'wa3'), { name: 'Exemplo', segment: ui.eseg }, { ...settings, segments: { ...settings.segments, [ui.eseg]: { needs: $('#eneeds')?.value ?? segmentText(settings, ui.eseg, 'needs'), examples: $('#eexamples')?.value ?? segmentText(settings, ui.eseg, 'examples') } } });
+const exPreview = () => fill(script(settings, profile, 'e1') + '\n\n' + script(settings, profile, 'e2'), { name: 'Exemplo', segment: ui.eseg }, { ...settings, segments: { ...settings.segments, [ui.eseg]: { needs: $('#eneeds')?.value ?? segmentText(settings, ui.eseg, 'needs'), examples: $('#eexamples')?.value ?? segmentText(settings, ui.eseg, 'examples') } } });
 function viewConfig() {
   const nfc = profile === 'nfc';
-  document.querySelectorAll('details.sec').forEach(d => d.open ? ui.open.add(d.dataset.sec) : ui.open.delete(d.dataset.sec));
+  document.querySelectorAll('details[data-sec]').forEach(d => d.open ? ui.open.add(d.dataset.sec) : ui.open.delete(d.dataset.sec));
   return `<header class="top"><h1>Configurações</h1></header><div class="cfg">
-  ${nfc ? sec('flow', 'Forma de envio', byStep(settings, profile) ? 'Em etapas: apresentação, pergunta, vídeo e fotos' : 'Mensagem única, versões A, B e C', `<label>Como enviar a primeira abordagem<select id="flow"><option value="etapas">Em 4 etapas</option><option value="unica" ${byStep(settings, profile) ? '' : 'selected'}>Mensagem única (versões A, B e C)</option></select></label><p class="hint">Em etapas, a apresentação e a pergunta vão uma depois da outra. O vídeo e as fotos vão quando a pessoa responder.</p>`) : ''}
-  ${sec('msg', 'Mensagens e anexos', 'Texto e arquivos de cada mensagem', editor2())}
+  ${sec('msg', 'Mensagens e anexos', nfc ? 'Etapas 1 a 4: texto, vídeo e fotos' : 'Texto e arquivos de cada mensagem', editor2())}
   ${nfc ? sec('ex', 'Exemplos por segmento', 'O que muda na mensagem para restaurante, loja, padaria…', `<div id="ex"><label>Segmento<select id="eseg">${R.NFC_SEGMENTS.map(v => `<option ${v === ui.eseg ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
     <label>Quando o cliente precisa…<textarea id="eneeds" rows="3">${esc(segmentText(settings, ui.eseg, 'needs'))}</textarea></label><label>A página pode reunir…<textarea id="eexamples" rows="4">${esc(segmentText(settings, ui.eseg, 'examples'))}</textarea></label>
-    <div class="row"><button type="button" class="btn gold" data-act="esave">Salvar exemplos</button><button type="button" class="btn" data-act="ereset">Voltar ao sugerido</button></div></div><div><h3>Como fica na versão C</h3><pre id="eprev">${esc(fill(script(settings, profile, 'wa3'), { name: 'Exemplo', segment: ui.eseg }, settings))}</pre></div>`) : ''}
+    <div class="row"><button type="button" class="btn gold" data-act="esave">Salvar exemplos</button><button type="button" class="btn" data-act="ereset">Voltar ao sugerido</button></div></div><div><h3>Como ficam as etapas 1 e 2</h3><pre id="eprev">${waHtml(exPreview())}</pre></div>`) : ''}
   <form id="cfg">
   ${sec('eu', 'Como você se apresenta', 'Nome, negócio e Instagram', `<div class="grid"><label>Seu nome<input name="me" maxlength="60" autocomplete="given-name" value="${esc(settings.me || 'Gustavo')}"></label><label>Nome do negócio<input name="brand" maxlength="60" value="${esc(settings.brand || 'NFC QR Code')}"></label><label>Instagram<input name="instagram" maxlength="120" autocapitalize="none" placeholder="@seuperfil" value="${esc(settings.instagram ?? 'adesivo_nfcqrcode')}"></label></div><p class="hint">O Instagram entra na mensagem de Modelos. Sem ele, a frase não aparece.</p><div class="row"><button class="btn gold">Salvar</button></div>`)}
   ${sec('meta', 'Meta do dia', `${settings.goal} vendas, lotes de ${settings.batch}`, `<div class="grid"><label>Vendas por dia<input name="goal" type="number" min="1" max="50" value="${settings.goal}"></label><label>Empresas por lote<input name="batch" type="number" min="1" max="20" value="${settings.batch}"></label><label>Máximo de abordagens por dia<input name="cap" type="number" min="1" max="100" value="${settings.cap}"></label></div><p class="hint">Quando você terminar o lote sem bater a meta de interessados, entra outro, até o máximo do dia.</p><div class="row"><button class="btn gold">Salvar</button></div>`)}
@@ -355,8 +371,8 @@ const ACT = {
   route: () => { const l = ui.tab === 'retornos' ? R.dueReturns(mine(), today()) : queue().filter(x => (ui.tab === 'feitos') === R.handled(x, today())); const u = R.routeUrl(l); if (u) window.open(u, '_blank', 'noopener'); if (l.length > 10) toast('O mapa aceita 10 paradas por vez. Abri as 10 primeiras.'); },
 wa: () => {
     const x = byId(ui.focus), t = x && waNumber(x); if (!t) return toast('Esta empresa não tem telefone válido.');
-    const kind = ui.script || kindFor(x), text = SENDABLE.has(kind) ? $('#msg').value : messageFor(x, 'whatsapp');
-    ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : 'whatsapp'; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
+    const kind = ui.script || kindFor(x), alt = byStep(settings, profile) ? (k => SENDABLE.has(k) ? k : 'retorno')(kindFor(x)) : 'whatsapp', text = SENDABLE.has(kind) ? $('#msg').value : messageFor(x, alt);
+    ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : alt; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
   },
 att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.dataset.i]]), attall: (_, b) => shareAtt(AX.list(profile, b.closest('.atts').dataset.k)),
@@ -373,6 +389,7 @@ att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.datas
   seldel: () => { const l = [...ui.sel].map(byId).filter(Boolean); if (confirm(`Excluir ${plural(l.length, 'empresa', 'empresas')} definitivamente? Não dá para desfazer.`)) guard(async () => { for (const x of l) { await db.remove(x.id); ui.sel.delete(x.id); } toast('Empresas excluídas.'); }); },
   btoday: () => chosen(true), badd: () => chosen(false),
   refresh: async () => { ui.refreshing = true; render(); try { const r = await fetch('api/overture/search?refresh=true'); const j = await r.json(); if (!r.ok) throw Error(j.detail); const old = baseInfo; await loadBase(); toast(old === baseInfo ? 'Não veio base nova agora. A atual continua valendo.' : 'Base atualizada.'); } catch (e) { toast('Não consegui atualizar agora. A base atual continua valendo.'); console.error(e); } ui.refreshing = false; render(); },
+  addvar: (_, b) => { const t = $('#rtext'), v = `{${b.dataset.f}}`, i = t.selectionStart ?? t.value.length; t.setRangeText(v, i, t.selectionEnd ?? i, 'end'); t.dispatchEvent(new Event('input', { bubbles: true })); t.focus(); },
 rsave: async () => { ui.dirty = false; await saveScript($('#rtext').value); render(); },
   rreset: async () => { ui.dirty = false; await saveScript(null); render(); },
   esave: async () => { const needs = $('#eneeds').value.trim(), examples = $('#eexamples').value.trim(); if (!needs || !examples) return toast('Preencha os dois campos.'); ui.dirty = false; await saveSettings({ segments: { ...settings.segments, [ui.eseg]: { needs, examples } } }); render(); },
@@ -390,6 +407,7 @@ function askSent() {
 }
 let left = false;
 document.addEventListener('visibilitychange', () => { if (document.hidden) left = !!ui.sent && touch; else if (left) { left = false; setTimeout(askSent, 250); } });
+const pickMsg = k => { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) return false; ui.dirty = false; ui.rkind = k; render(); return true; };
 const saveScript = v => { const a = structuredClone(settings.scripts || {}); (a[profile] ||= {})[ui.rkind] = v; return saveSettings({ scripts: a }); };
 async function swap(patch, text) { const x = byId(ui.focus); if (!x) return; const before = { status: R.statusOf(x), nextFollowUp: x.nextFollowUp ?? null, queueDate: x.queueDate ?? null }; if (await guard(async () => { await db.update(x.id, patch); return true; })) { toast(`${x.name} ${text}.`, () => guard(() => db.update(x.id, before))); topUp(1); } }
 function doOutcome(k) { const id = ui.focus; if (!id) return; k === 'fechou' ? askSale(id) : k === 'aceitou' || k === 'aguardando' ? askDate(id, k) : register(id, k); }
@@ -401,7 +419,7 @@ document.addEventListener('click', e => {
   if (d.go) { ui.dirty = false; ui.view = d.go; render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); }
   else if (d.tab) { Object.assign(ui, { tab: d.tab, focus: null, script: null, hold: null, list: false }); render(); } else if (d.focus) { ui.focus = d.focus; ui.script = ui.hold = null; ui.list = false; render(); if (phone()) scrollTo(0, 0); }
   else if (d.script) { ui.script = d.script; render(); } else if (d.out) doOutcome(d.out); else if (d.edit) editor(d.edit);
-  else if (d.status) { ui.status = d.status; ui.show = 50; render(); } else if (d.rkind) { ui.rkind = d.rkind; render(); }
+  else if (d.status) { ui.status = d.status; ui.show = 50; render(); } else if (d.rkind) pickMsg(d.rkind);
   else if (d.tag) { const x = byId(d.id); guard(() => db.update(x.id, { tagsDone: Math.max(0, (Number(x.tagsDone) || 0) + Number(d.tag)) })); }
   else if (d.act) ACT[d.act]?.(e, b);
 });
@@ -410,15 +428,15 @@ let typing;
 document.addEventListener('input', e => { const t = e.target;
   if (t.id === 'q' || t.id === 'bq') { ui[t.id] = t.value; ui.show = ui.bshow = 50; clearTimeout(typing); typing = setTimeout(render, 160); }
   if (['rtext', 'eneeds', 'eexamples'].includes(t.id)) ui.dirty = true;
-  if (['eneeds', 'eexamples'].includes(t.id)) $('#eprev').textContent = exPreview();
-  if (t.id === 'rtext') $('#rprev').textContent = fill(t.value, EX(), settings);
+  if (['eneeds', 'eexamples'].includes(t.id)) $('#eprev').innerHTML = waHtml(exPreview());
+  if (t.id === 'rtext') $('#rprev').innerHTML = waHtml(fill(t.value, EX(), settings));
   if (t.id === 'sim' && Number(t.value) > 0) { ui.sim = Number(t.value); $('#simout').innerHTML = quoteHtml(ui.sim, R.quote(ui.sim, settings.prices)); }
 });
 document.addEventListener('change', e => { const t = e.target, d = t.dataset;
   if (d.sel) { t.checked ? ui.sel.add(d.sel) : ui.sel.delete(d.sel); render(); } if (d.bsel) { t.checked ? ui.bsel.add(d.bsel) : ui.bsel.delete(d.bsel); render(); }
-  if (t.id === 'rkind' || t.id === 'eseg') { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) { t.value = ui[t.id]; return; } ui.dirty = false; ui[t.id] = t.value; render(); }
+  if (t.id === 'eseg') { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) { t.value = ui[t.id]; return; } ui.dirty = false; ui[t.id] = t.value; render(); }
+  if (t.id === 'rother' && t.value && !pickMsg(t.value)) t.value = others().some(([k]) => k === ui.rkind) ? ui.rkind : '';
   if (t.id === 'other') { ui.script = t.value || null; render(); }
-  if (t.id === 'flow') { if (ui.dirty && !confirm('Você ainda não salvou o texto. Trocar mesmo assim e perder a alteração?')) { t.value = settings.flow || 'etapas'; return; } ui.dirty = false; ui.script = null; saveSettings({ flow: t.value }).then(render); render(); }
   if ('att' in d && t.files.length) { const k = t.closest('.atts').dataset.k, fs = [...t.files]; guard(async () => { await AX.add(profile, k, fs); redrawAtt(); toast(plural(fs.length, 'anexo guardado', 'anexos guardados') + '.'); }); }
   if (t.id === 'variant') { ui.pick[ui.focus] = t.value; render(); }
   if (['seg', 'bseg'].includes(t.id)) { ui[t.id] = t.value; render(); } if (['bphone', 'bnew', 'bunits'].includes(t.id)) { ui[t.id] = t.checked; render(); }

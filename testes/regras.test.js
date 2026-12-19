@@ -74,7 +74,7 @@ test('roteiros: nada fica sem preencher, saudação pelo horário e preços da t
  for(const p of ['nfc','agenda'])for(const t of Object.values(TEXTS[p]))assert.ok(!/[{}]|undefined/.test(fill(t,{name:'X',segment:'Restaurantes'},S)),t);
  assert.match(fill('{saudacao}',{},S,at(9)),/Bom dia/);assert.match(fill('{saudacao}',{},S,at(15)),/Boa tarde/);assert.match(fill('{saudacao}',{},S,at(20)),/Boa noite/);
  assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Sou o Gustavo, da @adesivo_nfcqrcode.');
- assert.ok(!/Instagram:/.test(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.modelos,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\/\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:ig}),/Instagram: https:\/\/www\.instagram\.com\/loja\.nfc\/\n/);
+ assert.ok(!/instagram\.com/.test(fill(TEXTS.nfc.e1,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.e1,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\/\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.e1,{name:'X'},{...S,instagram:ig}),/https:\/\/www\.instagram\.com\/loja\.nfc\/\n/);
  const pr=fill('{precos}',{},S);assert.match(pr,/5 adesivos: R\$\s150/);assert.match(pr,/10 adesivos: R\$\s250/);assert.match(pr,/20 adesivos: R\$\s400/);
 });
 test('versões: estável por empresa, as três são usadas, e o resultado conta aceites',()=>{
@@ -86,15 +86,15 @@ test('mensagem para interessado não volta o status; proposta avança',()=>{
  const x=L({status:'Interessado',acceptedOn:T});assert.equal(R.outcome(x,'enviado',T,{kind:'modelos'}).status,'Interessado');
  assert.equal(R.outcome(x,'enviado',T,{kind:'proposta'}).status,'Proposta');assert.equal(R.outcome(L(),'enviado',T,{kind:'proposta'}).status,'Contato realizado');
 });
-test('primeira mensagem nunca oferece prévia',()=>{for(const k of ['wa1','wa2','wa3'])assert.ok(!/prévia/i.test(TEXTS.nfc[k]),k)});
+test('primeira mensagem nunca oferece prévia',()=>{for(const k of ['e1','e2','e3'])assert.ok(!/prévia/i.test(TEXTS.nfc[k]),k)});
 test('exemplos mudam por segmento e o tom não volta a ser informal',()=>{
- const seen=new Set();for(const seg of [...R.NFC_SEGMENTS,'Outro'])seen.add(fill(TEXTS.nfc.wa1,{name:'X',segment:seg},S));assert.equal(seen.size,R.NFC_SEGMENTS.length+1);
- for(const k of ['wa1','wa2','wa3','retorno','modelos','proposta','previa','ligacao'])assert.ok(!/uns adesivos|videozinho|te mand|🙂|^Oi/i.test(TEXTS.nfc[k]),k);
+ const seen=new Set();for(const seg of [...R.NFC_SEGMENTS,'Outro'])seen.add(fill(TEXTS.nfc.e1,{name:'X',segment:seg},S));assert.equal(seen.size,R.NFC_SEGMENTS.length+1);
+ for(const k of ['e1','e2','e3','e4','retorno','proposta','previa','ligacao'])assert.ok(!/uns adesivos|videozinho|te mand|🙂|^Oi/i.test(TEXTS.nfc[k]),k);
 });
 test('exemplos editados entram na mensagem e voltar ao sugerido funciona',()=>{
  const c={...S,segments:{Restaurantes:{needs:'PRECISA X',examples:'REÚNE Y'},Pizzarias:{needs:null,examples:null}}};
- const t=fill(TEXTS.nfc.wa3,{name:'X',segment:'Restaurantes'},c);assert.match(t,/PRECISA X/);assert.match(t,/REÚNE Y/);
- assert.equal(fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},c),fill(TEXTS.nfc.wa3,{name:'X',segment:'Pizzarias'},S));
+ const t=fill(TEXTS.nfc.e1+TEXTS.nfc.e2,{name:'X',segment:'Restaurantes'},c);assert.match(t,/PRECISA X/);assert.match(t,/REÚNE Y/);
+ assert.equal(fill(TEXTS.nfc.e2,{name:'X',segment:'Pizzarias'},c),fill(TEXTS.nfc.e2,{name:'X',segment:'Pizzarias'},S));
 });
 import { suggest, nextStep, STEPS } from '../js/roteiros.js';
 test('etapas: ordem, retomada e clientes antigos',()=>{
@@ -111,3 +111,4 @@ test('apresentação com @ e link; sem Instagram usa o nome do negócio',()=>{
  assert.doesNotMatch(fill(TEXTS.nfc.ligacao,x,S),/@|http/);
  for(const k of Object.keys(TEXTS.nfc))assert.doesNotMatch(fill(TEXTS.nfc[k],x,S),/\{\w+\}/);
 });
+test('as duas finalidades aparecem: no local e no Instagram',()=>{for(const k of ['e1','e2','e3','retorno','ligacao']){assert.match(TEXTS.nfc[k],/Instagram/,k);assert.match(TEXTS.nfc[k],/local|estabelecimento/i,k);}assert.equal(TEXTS.nfc.wa1,undefined);});

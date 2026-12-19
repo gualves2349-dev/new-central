@@ -3,7 +3,7 @@ import { shortName, brl, leadProfile } from './regras.js';
 export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Objeções' };
 /** Envio em etapas: uma mensagem de cada vez, na ordem. */
 export const STEPS = { e1: 'Apresentação', e2: 'Pergunta', e3: 'Vídeo', e4: 'Fotos' };
-export const byStep = (settings, profile) => profile === 'nfc' && settings.flow !== 'unica';
+export const byStep = (settings, profile) => profile === 'nfc';
 export const stepsDone = x => Array.isArray(x?.stepsDone) ? x.stepsDone : [];
 export const nextStep = x => Object.keys(STEPS).find(k => !stepsDone(x).includes(k)) || null;
 /** Apresentação e vídeo emendam na etapa seguinte; depois da pergunta e das fotos é a vez do cliente. */
@@ -11,72 +11,51 @@ export const CHAIN = { e1: 'e2', e3: 'e4' };
 /** Qual mensagem sugerir agora para esta empresa. */
 export function suggest(x, status, tab, steps) {
   const old = tab === 'fila' && !x.contactedOn ? 'whatsapp' : status === 'Interessado' ? 'modelos' : status === 'Proposta' ? 'previa' : 'retorno';
-  if (!steps || status === 'Proposta' || (x.contactedOn && !stepsDone(x).length)) return old;
+  if (!steps || status === 'Proposta') return old;
+  if (x.contactedOn && !stepsDone(x).length) return status === 'Interessado' ? 'e4' : 'retorno'; // abordados antes das etapas
   const n = nextStep(x);
   if (!n) return status === 'Interessado' ? 'proposta' : 'retorno';
   return n === 'e3' && tab === 'retornos' && status !== 'Interessado' ? 'retorno' : n; // sem resposta, retoma antes de mandar vídeo
 }
 export const SENDABLE = new Set(['e1', 'e2', 'e3', 'e4', 'whatsapp', 'modelos', 'proposta', 'previa', 'retorno']);
 export const VARIANTS = { wa1: 'A · Oferece foto', wa2: 'B · Oferece vídeo', wa3: 'C · Começa com pergunta' };
-export const FIELDS = '{periodo} {apresentacao} {nome} {negocio} {empresa} {tipo} {necessidades} {exemplos} {lugar} {precos} {instagram}';
+/** Informações que a Central preenche sozinha, com o nome que aparece na tela. */
+export const FIELDS = [['periodo', 'Bom dia / boa tarde'], ['apresentacao', 'Sua apresentação'], ['instagram', 'Link do seu Instagram'], ['empresa', 'Nome da empresa'], ['necessidades', 'O que o cliente precisa'], ['exemplos', 'O que a página reúne'], ['lugar', 'Onde colocar o adesivo'], ['precos', 'Tabela de preços']];
 const BYE = 'Caso não seja do interesse de vocês, fique à vontade para me avisar.';
 export const TEXTS = {
   nfc: {
     e1: `Olá, {periodo}! Tudo bem? {apresentacao}
 {instagram}
 
-Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para o negócio de vocês. Para {tipo}, ela pode reunir {exemplos}.`,
-    e2: `Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele consegue fazer isso sozinho ou depende de alguém da equipe?
+Trabalho com uma página personalizada que reúne em um só lugar o que vocês escolherem: {exemplos}.
+
+A mesma página atende a duas finalidades:
+
+• *No estabelecimento:* o cliente aproxima o celular de um adesivo, ou lê o QR Code, em pontos estratégicos como {lugar}, e acessa tudo na hora.
+• *No Instagram de vocês:* o link fica no perfil, para quem ainda vai conhecer o local encontrar as mesmas informações antes da visita.`,
+    e2: `Uma pergunta rápida: hoje, quando alguém precisa {necessidades}, seja no local ou pelo Instagram de vocês, encontra tudo em um só lugar?
 
 Se fizer sentido para {empresa}, posso enviar um vídeo curto mostrando o funcionamento.
 
 ${BYE}`,
-    e3: `Este vídeo mostra o funcionamento na prática: o cliente aproxima o celular, ou lê o QR Code, e acessa a página.
+    e3: `Este vídeo mostra o funcionamento na prática: o cliente aproxima o celular do adesivo, ou lê o QR Code, e acessa a página.
+
+O link dessa mesma página também pode ficar no Instagram de vocês, para quem ainda não visitou o local.
 
 Vocês escolhem o que aparece nela. O que seria mais útil para {empresa}?`,
-    e4: `Estes são os nossos dois formatos:
+    e4: `Estes são os nossos dois formatos de adesivo:
 
 • *Redondo:* aplicado direto na mesa, no porta-guardanapo ou no balcão.
-• *Retangular:* indicado para quem utiliza display de acrílico.
+• *Retangular:* indicado para quem utiliza display de acrílico. Caso ainda não tenham, ele é encontrado facilmente na Shopee ou no Mercado Livre.
 
 Vocês podem usar a arte padrão ou personalizar com a logo e as cores de {empresa}. A personalização tem um pequeno acréscimo.
 
-Mais fotos no nosso Instagram: {instagram}
+Nos dois casos, o link da página também pode ser usado no Instagram de vocês.
 
-Qual formato se encaixa melhor no espaço de vocês?`,
-    wa1: `Olá, {periodo}! Tudo bem? {apresentacao}
-{instagram}
-
-Trabalho com uma solução que facilita o dia a dia de quem atende e de quem é atendido. Quando o cliente de vocês precisa {necessidades}, ele aproxima o celular de um adesivo, ou lê o QR Code, e encontra tudo em um só lugar.
-
-Vocês escolhem o que aparece na página. Para {tipo}, ela pode reunir {exemplos}.
-
-Posso enviar uma foto para vocês conhecerem?
-
-${BYE}`,
-    wa2: `Olá, {periodo}! Tudo bem? {apresentacao}
-{instagram}
-
-Gostaria de apresentar uma solução para {empresa}: um adesivo inteligente que centraliza tudo em um só lugar. Quando o cliente de vocês precisa {necessidades}, basta aproximar o celular ou ler o QR Code, sem depender de alguém da equipe para passar o link.
-
-A página é montada conforme a necessidade de vocês, com {exemplos}.
-
-Tenho um vídeo curto que mostra o funcionamento na prática. Posso enviar?
-
-${BYE}`,
-    wa3: `Olá, {periodo}! Tudo bem? {apresentacao}
-{instagram}
-
-Uma pergunta rápida: hoje, quando um cliente de vocês precisa {necessidades}, ele consegue fazer isso sozinho ou depende de alguém da equipe?
-
-Trabalho com uma solução que centraliza tudo em um só lugar. O cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa uma página com o que fizer sentido para o negócio de vocês. Para {tipo}, ela pode reunir {exemplos}.
-
-Posso enviar uma foto para vocês conhecerem?
-
-${BYE}`,
+Qual formato se encaixa melhor no espaço?`,
     retorno: `Olá, {periodo}! Tudo bem? {apresentacao}
 
-Entrei em contato há alguns dias sobre a solução que centraliza tudo em um só lugar. Com ela, quando o cliente de {empresa} precisa {necessidades}, basta aproximar o celular ou ler o QR Code. Conseguiram dar uma olhada?
+Entrei em contato há alguns dias sobre a página que reúne tudo em um só lugar. Ela pode ser usada dentro do estabelecimento, pelo adesivo, e também no Instagram de vocês, para quem ainda vai visitar. Conseguiram dar uma olhada?
 
 Se preferirem, posso enviar as fotos dos modelos por aqui ou fazer uma demonstração rápida no local, de uns 5 minutos. Qual opção fica melhor?`,
     previa: `Perfeito! Para preparar a prévia de {empresa}, preciso de algumas informações:
@@ -88,21 +67,11 @@ Se preferirem, posso enviar as fotos dos modelos por aqui ou fazer uma demonstra
 5. Se for personalizado, a logo e as cores da marca
 
 Assim que estiver pronta, envio para aprovação. A produção começa somente depois do seu ok.`,
-    modelos: `Estes são os nossos modelos padrão, em dois formatos:
-
-• *Redondo:* aplicado direto na mesa, no porta-guardanapo ou no balcão.
-• *Retangular:* indicado para quem utiliza display de acrílico. Caso ainda não tenham, ele é encontrado facilmente na Shopee ou no Mercado Livre.
-
-Nos dois formatos, vocês podem usar a arte padrão ou personalizar com a logo, as cores e a identidade visual de {empresa}. A personalização tem um pequeno acréscimo.
-
-Mais fotos no nosso Instagram: {instagram}
-
-Qual formato se encaixa melhor no espaço de vocês?`,
     proposta: `Seguem os valores do modelo padrão para {empresa}:
 
 {precos}
 
-Estão inclusas a criação da página e a configuração dos links. Para uso nas mesas, posso incluir a numeração em cada adesivo.
+Estão inclusas a criação da página e a configuração dos links. O link da página também pode ser usado no Instagram de vocês. Para uso nas mesas, posso incluir a numeração em cada adesivo.
 
 Para a versão personalizada com a marca de vocês, o acréscimo é pequeno e depende da arte. O valor final é confirmado junto com a prévia, antes da produção.
 
@@ -111,7 +80,7 @@ Quantos pontos vocês gostariam de atender?`,
 
 Prazer! Você é a pessoa responsável por essa parte em {empresa}, ou prefere me indicar alguém?
 
-Vou ser breve: trabalho com uma solução que centraliza tudo em um só lugar. Quando o cliente de vocês precisa {necessidades}, ele aproxima o celular de um adesivo, ou lê o QR Code, e já encontra.
+Vou ser breve: trabalho com uma página personalizada que reúne tudo em um só lugar. No local, o cliente aproxima o celular de um adesivo, ou lê o QR Code, e acessa. E o mesmo link vai no Instagram de vocês, para quem ainda vai visitar.
 
 (Se perguntar o que mais pode ter) A página reúne o que fizer sentido para vocês: {exemplos}.
 
@@ -121,11 +90,12 @@ Gostaria de fazer uma demonstração rápida, de uns 5 minutos, fora do horário
     visita: `1. Aproxime o celular da pessoa na amostra antes de explicar.
 2. Antes de falar dos links, pergunte: "O que vocês mais precisam pedir ou passar para o cliente hoje?"
 3. Mostre na página só o que combina com a resposta. Se o Wi-Fi é livre ou o cardápio é de papel, nem toque no assunto.
-4. Pergunte: "Quantas mesas vocês têm? Ficaria melhor na mesa ou no porta-guardanapo?"
-5. Olhe o espaço: balcão, caixa e entrada também são bons pontos.
-6. Tem outras unidades? Ofereça para todas no mesmo pedido.
-7. Fale o total de duas quantidades e pergunte qual prefere.
-8. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
+4. Abra a mesma página pelo link e explique que ela também vai no Instagram, para quem ainda não visitou o local.
+5. Pergunte: "Quantas mesas vocês têm? Ficaria melhor na mesa ou no porta-guardanapo?"
+6. Olhe o espaço: balcão, caixa e entrada também são bons pontos.
+7. Tem outras unidades? Ofereça para todas no mesmo pedido.
+8. Fale o total de duas quantidades e pergunte qual prefere.
+9. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
     objecoes: `"Está caro"
 Dá para começar pelos pontos principais, como balcão e caixa, e colocar nas mesas depois. Quanto maior a quantidade, menor o valor de cada um.
 
@@ -137,6 +107,9 @@ Nesse caso, o Wi-Fi nem precisa aparecer na página. No lugar, podemos colocar a
 
 "Já tenho QR Code"
 Ótimo, o cliente já está acostumado. A diferença é achar tudo num lugar só e poder só aproximar o celular.
+
+"Já tenho link no Instagram"
+Ótimo, podemos aproveitar o que já existe. O adesivo leva para o mesmo conteúdo quem está dentro do estabelecimento, sem precisar procurar o perfil.
 
 "Preciso falar com meu sócio"
 Claro. Envio as fotos dos modelos e os valores para você apresentar a ele. Posso retornar na quinta?
@@ -215,14 +188,14 @@ export const EXAMPLES = {
 };
 // O que o cliente final costuma precisar, por segmento.
 export const NEEDS = {
-  Restaurantes: 'encontrar as redes sociais, guardar o contato para reservas e delivery ou avaliar o atendimento no Google',
-  Pizzarias: 'ver as promoções, guardar o contato para pedir em casa ou avaliar o atendimento no Google',
+  Restaurantes: 'fazer uma reserva, pedir delivery ou avaliar o atendimento no Google',
+  Pizzarias: 'fazer um pedido, ver as promoções ou avaliar o atendimento no Google',
   'Bares e barzinhos': 'ver a programação, reservar uma mesa ou avaliar o atendimento no Google',
-  Lanchonetes: 'ver as promoções, guardar o contato para pedir em casa ou avaliar o atendimento no Google',
-  Cafeterias: 'fazer uma encomenda, encontrar o Instagram ou avaliar o atendimento no Google',
+  Lanchonetes: 'fazer um pedido, ver as promoções ou avaliar o atendimento no Google',
+  Cafeterias: 'ver o cardápio, fazer uma encomenda ou avaliar o atendimento no Google',
   Panificadoras: 'fazer uma encomenda, ver as promoções do dia ou avaliar o atendimento no Google',
   'Lojas em geral': 'ver o catálogo, falar com um vendedor ou avaliar o atendimento no Google',
-  outros: 'falar com vocês pelo WhatsApp, encontrar as redes sociais ou avaliar o atendimento no Google',
+  outros: 'falar com vocês pelo WhatsApp, saber como chegar ou avaliar o atendimento no Google',
 };
 const TYPE = { Restaurantes: 'restaurantes', Pizzarias: 'pizzarias', 'Bares e barzinhos': 'bares', Lanchonetes: 'lanchonetes', Cafeterias: 'cafeterias', Panificadoras: 'padarias', 'Lojas em geral': 'lojas' };
 /** Texto do segmento: o que o usuário editou em Configurações ou, se não editou, o sugerido. */
