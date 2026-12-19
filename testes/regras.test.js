@@ -87,3 +87,4 @@ test('mensagem para interessado não volta o status; proposta avança',()=>{
  assert.equal(R.outcome(x,'enviado',T,{kind:'proposta'}).status,'Proposta');assert.equal(R.outcome(L(),'enviado',T,{kind:'proposta'}).status,'Contato realizado');
 });
 test('primeira mensagem nunca oferece prévia',()=>{for(const k of ['wa1','wa2','wa3'])assert.ok(!/prévia/i.test(TEXTS.nfc[k]),k)});
+test('primeira mensagem, retorno e ligação não dependem de cardápio online',()=>{for(const k of ['wa1','wa2','wa3','retorno','ligacao'])assert.ok(!/cardápio/i.test(TEXTS.nfc[k]),k)});

@@ -9,35 +9,37 @@ export const TEXTS = {
   nfc: {
     wa1: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Estava procurando {tipo} aqui na região e achei vocês. Eu faço uns adesivos para {lugar}: o cliente encosta o celular e já abre o cardápio, o Wi-Fi e o Instagram de vocês.
+Estava procurando {tipo} aqui na região e achei vocês. Eu faço uns adesivos para {lugar}: o cliente encosta o celular e já abre a avaliação no Google, o Wi-Fi e o Instagram de vocês.
 
 Posso te mandar uma foto para ver como fica?
 
 ${BYE}`,
     wa2: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Eu faço uns adesivos em que o cliente encosta o celular e abre o cardápio, o Wi-Fi, o Instagram e a avaliação no Google. Achei que podia ficar legal aí em {empresa}.
+Eu faço uns adesivos em que o cliente encosta o celular e abre a avaliação no Google, o Wi-Fi e o Instagram, tudo num lugar só. Achei que podia ficar legal aí em {empresa}.
 
 É mais fácil ver funcionando do que eu explicar por aqui. Posso te mandar um videozinho?
 
 ${BYE}`,
     wa3: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Posso te fazer uma pergunta? Quando o cliente quer a senha do Wi-Fi ou o cardápio, ele precisa chamar alguém da equipe?
+Posso te fazer uma pergunta? Quando o cliente está indo embora, vocês costumam pedir para ele avaliar no Google?
 
-Pergunto porque eu faço uns adesivos para {lugar} que resolvem isso: a pessoa encosta o celular e já abre tudo. Quer ver uma foto?
+Pergunto porque, na correria, alguém precisa lembrar de pedir ou mandar o link, e quase sempre passa. Eu faço uns adesivos para {lugar} que cuidam disso: a pessoa encosta o celular e já cai na avaliação. O mesmo adesivo abre o Wi-Fi, o Instagram e, se vocês quiserem, uma pesquisa de satisfação.
+
+Quer ver uma foto?
 
 ${BYE}`,
     retorno: `Oi, {periodo}! Tudo bem? {apresentacao}
 
-Te chamei esses dias sobre os adesivos com cardápio, Wi-Fi e avaliação no Google. Conseguiu dar uma olhada?
+Te chamei esses dias sobre os adesivos que abrem a avaliação no Google, o Wi-Fi e o Instagram. Conseguiu dar uma olhada?
 
 Se quiser, te mando uma foto por aqui ou passo aí e mostro funcionando, é coisa de 5 minutos. Como fica melhor para você?`,
     previa: `Perfeito! Para montar a prévia de {empresa}, me manda:
 
 1. O modelo: redondo ou retangular, padrão ou personalizado
 2. A quantidade
-3. Os links que vão na página: cardápio, Instagram, WhatsApp e Google
+3. Os links que vão na página: Google, Instagram, WhatsApp e, se tiver online, o cardápio
 4. Se for personalizado, a logo e as cores da marca
 
 Assim que ficar pronta, te mando para aprovar. Só produzo depois do seu ok.`,
@@ -64,13 +66,13 @@ Quantos pontos vocês gostariam de atender?`,
 
 Prazer! É você que cuida dessa parte de {empresa}, ou tem alguém melhor para eu falar?
 
-É rapidinho: eu faço uns adesivos para {lugar}. O cliente encosta o celular e já abre o cardápio, o Wi-Fi e o Instagram de vocês.
+É rapidinho: eu faço uns adesivos para {lugar}. O cliente encosta o celular e já abre a avaliação no Google, o Wi-Fi e o Instagram de vocês.
 
 Posso passar aí amanhã e te mostrar funcionando? São 5 minutos, fora do horário de movimento. Fica melhor de manhã ou à tarde?
 
 (Se preferir ver antes) Esse número tem WhatsApp? Te mando um vídeo agora e amanhã a gente se fala.`,
     visita: `1. Aproxime o celular da pessoa na amostra antes de explicar.
-2. Mostre a página: cardápio, Wi-Fi, Instagram e avaliação no Google.
+2. Mostre a página: avaliação no Google, Wi-Fi, Instagram e, se o lugar tiver online, o cardápio.
 3. Pergunte: "Quantas mesas vocês têm? Ficaria melhor na mesa ou no porta-guardanapo?"
 4. Olhe o espaço: balcão, caixa e entrada também são bons pontos.
 5. Tem outras unidades? Ofereça para todas no mesmo pedido.
@@ -78,6 +80,9 @@ Posso passar aí amanhã e te mostrar funcionando? São 5 minutos, fora do horá
 7. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
     objecoes: `"Está caro"
 Dá para começar pelos pontos principais, como balcão e caixa, e colocar nas mesas depois. Quanto maior a quantidade, menor o valor de cada um.
+
+"Já uso cardápio de papel"
+Pode continuar com ele, sem problema. O adesivo é para o que o papel não faz: pegar o Wi-Fi, seguir no Instagram e avaliar no Google na hora.
 
 "Já tenho QR Code"
 Ótimo, o cliente já está acostumado. A diferença é achar tudo num lugar só e poder só aproximar o celular.
