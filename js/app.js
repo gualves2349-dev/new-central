@@ -1,6 +1,6 @@
 import * as R from './regras.js';
 import { connect, newId } from './dados.js';
-import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, chained, byStep, stepsDone, suggest } from './roteiros.js';
+import { KINDS, TEXTS, VARIANTS, SENDABLE, FIELDS as TAGS, script, fill, variantFor, results, segmentText, STEPS, chained, byStep, stepsDone, suggest, objections } from './roteiros.js';
 import * as AX from './anexos.js';
 
 const $ = s => document.querySelector(s);
@@ -196,6 +196,7 @@ async function shareAtt(items) {
 }
 const messageFor = (x, kind) => fill(script(settings, profile, kind === 'whatsapp' ? variant(x) : kind), x, settings);
 const waNumber = x => R.leadPhone({ phone: x.whatsapp, contact: x.phone || x.contact });
+const objList = (text, tel) => `<div class="objs"><p class="hint">Toque no que o cliente disse para ver a resposta.</p>${objections(text).map(g => `${g.title ? `<h3>${esc(g.title)}</h3>` : ''}${g.items.map(i => `<details name="obj"><summary>${esc(i.q)}</summary><div><p class="ans">${waHtml(i.a)}</p><div class="row"><button type="button" class="btn wa" data-act="objsend" ${tel ? '' : 'disabled'}>Enviar no WhatsApp</button><button type="button" class="btn" data-act="objcopy">Copiar</button></div><textarea hidden>${esc(i.a)}</textarea></div></details>`).join('')}`).join('')}</div>`;
 function focus(x) {
   if (!x) return '';
   const tel = R.leadPhone(x), e = R.evaluate(x, profile), kind = ui.script || kindFor(x);
@@ -207,8 +208,8 @@ function focus(x) {
   <div class="tel"><strong>${esc(R.fmtPhone(tel) || 'Sem telefone')}</strong>${tel ? `<button class="link" data-act="copytel">Copiar</button>` : ''}</div>
   ${byStep(settings, profile) ? `<ol class="steps">${Object.entries(STEPS).map(([k, l], i) => `<li><button data-script="${k}" aria-pressed="${kind === k}" ${stepsDone(x).includes(k) ? `class="ok" disabled title="Já enviada para esta empresa"` : ''}><i>${stepsDone(x).includes(k) ? '✓' : i + 1}</i>${l}</button></li>`).join('')}</ol>${kind === 'e3' && R.statusOf(x) !== 'Interessado' ? '<p class="hint">Mande o vídeo depois que a pessoa responder.</p>' : ''}<label class="vr">Outra mensagem<select id="other"><option value="">Seguir as etapas</option>${Object.entries(KINDS).filter(([k]) => !['whatsapp', 'modelos'].includes(k)).map(([k, l]) => `<option value="${k}" ${kind === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : `<div class="tabs sm">${Object.entries(KINDS).map(([k, l]) => `<button data-script="${k}" aria-pressed="${kind === k}">${l}</button>`).join('')}</div>`}
   ${kind === 'whatsapp' ? `<label class="vr">Versão da mensagem<select id="variant">${Object.entries(VARIANTS).map(([k, l]) => `<option value="${k}" ${k === vk ? 'selected' : ''}>${l}</option>`).join('')}</select></label>` : ''}
-  <textarea id="msg" aria-label="Roteiro: ${KINDS[kind] || STEPS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
-  <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>
+  ${kind === 'objecoes' ? objList(text, tel) : `<textarea id="msg" aria-label="Roteiro: ${KINDS[kind] || STEPS[kind]}" rows="${phone() ? 9 : 12}">${esc(text)}</textarea>
+  <div class="row act"><button class="btn wa" data-act="wa" ${tel ? '' : 'disabled'}>Abrir no WhatsApp <kbd>W</kbd></button>${tel ? `<a class="btn call" href="tel:+55${tel}">Ligar</a>` : ''}<button class="btn" data-act="copymsg">Copiar texto</button>${aiReady ? '<button class="btn" data-act="ai">Escrever com IA</button>' : ''}</div>`}
   ${SENDABLE.has(kind) ? attBox(attKey(x, kind)) : ''}
   </div><div class="fside"><h3>Como foi?</h3><div class="outs">${OUT.map(([k, l, n]) => `<button class="out o-${k}" data-out="${k}"><kbd>${n}</kbd>${l}</button>`).join('')}</div>
   <p class="links"><button class="link" data-act="client">Já é meu cliente</button><button class="link" data-act="discard">Não serve, trocar por outra</button></p>
@@ -267,7 +268,7 @@ const waHtml = t => esc(t).replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
 const EX = () => ({ name: 'Cantina Exemplo', segment: segs()[0] });
 const others = () => Object.entries(KINDS).filter(([k]) => profile === 'agenda' ? k !== 'whatsapp' : !['whatsapp', 'modelos'].includes(k));
 const firsts = () => profile === 'nfc' ? Object.entries(STEPS).map(([k, l], i) => [k, `Etapa ${i + 1}`, l]) : Object.entries(VARIANTS).map(([k, l]) => [k, l.split(' · ')[0], l.split(' · ')[1]]);
-const WHEN = { e1: 'Primeiro contato. Diz quem você é e o que oferece.', e2: 'Vai logo depois da apresentação, para a pessoa responder.', e3: 'Mande quando a pessoa responder.', e4: 'Mande depois do vídeo, para ela escolher o formato.', proposta: 'Mande quando a pessoa pedir os valores.', previa: 'Mande quando a pessoa topar e quiser ver a arte.', retorno: 'Mande para quem não respondeu.', ligacao: 'Roteiro para falar ao telefone.', visita: 'Passo a passo para a visita.', objecoes: 'Respostas para as dúvidas mais comuns.' };
+const WHEN = { e1: 'Primeiro contato. Diz quem você é e o que oferece.', e2: 'Vai logo depois da apresentação, para a pessoa responder.', e3: 'Mande quando a pessoa responder.', e4: 'Mande depois do vídeo, para ela escolher o formato.', proposta: 'Mande quando a pessoa pedir os valores.', previa: 'Mande quando a pessoa topar e quiser ver a arte.', retorno: 'Mande para quem não respondeu.', ligacao: 'Roteiro para falar ao telefone.', visita: 'Passo a passo para a visita.', objecoes: 'Para editar: a objeção fica entre aspas e a resposta logo abaixo. O nome do grupo fica entre colchetes.' };
 const editor2 = () => {
   const F = firsts(), O = others(); if (![...F, ...O].some(([k]) => k === ui.rkind)) ui.rkind = F[0][0];
   const k = ui.rkind, t = script(settings, profile, k), mineText = t !== TEXTS[profile][k];
@@ -374,12 +375,15 @@ const ACT = {
   route: () => { const l = ui.tab === 'retornos' ? R.dueReturns(mine(), today()) : queue().filter(x => (ui.tab === 'feitos') === R.handled(x, today())); const u = R.routeUrl(l); if (u) window.open(u, '_blank', 'noopener'); if (l.length > 10) toast('O mapa aceita 10 paradas por vez. Abri as 10 primeiras.'); },
 wa: () => {
     const x = byId(ui.focus), t = x && waNumber(x); if (!t) return toast('Esta empresa não tem telefone válido.');
+    if ((ui.script || kindFor(x)) === 'objecoes') return; // aqui cada resposta tem o próprio botão
     if (stepsDone(x).includes(ui.script || kindFor(x))) return toast('Esta etapa já foi enviada para esta empresa.');
     const kind = ui.script || kindFor(x), alt = byStep(settings, profile) ? (k => SENDABLE.has(k) ? k : 'retorno')(kindFor(x)) : 'whatsapp', text = SENDABLE.has(kind) ? $('#msg').value : messageFor(x, alt);
     ui.sent = x.id; ui.sentKind = SENDABLE.has(kind) ? kind : alt; ui.sentVariant = variant(x); ui.attSent = false; document.querySelector('.focus')?.classList.add('sent');
     location.href = `whatsapp://send?phone=55${t}&text=${encodeURIComponent(text)}`;
   },
-att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.dataset.i]]), attall: (_, b) => shareAtt(AX.list(profile, b.closest('.atts').dataset.k)),
+objsend: (_, b) => { location.href = `whatsapp://send?phone=55${waNumber(byId(ui.focus))}&text=${encodeURIComponent(b.closest('details').querySelector('textarea').value)}`; },
+  objcopy: async (_, b) => { await copy(b.closest('details').querySelector('textarea').value); toast('Resposta copiada.'); },
+  att1: (_, b) => shareAtt([AX.list(profile, b.closest('.atts').dataset.k)[b.dataset.i]]), attall: (_, b) => shareAtt(AX.list(profile, b.closest('.atts').dataset.k)),
   attdel: (_, b) => guard(async () => { await AX.remove(profile, b.closest('.atts').dataset.k, Number(b.dataset.i)); redrawAtt(); }),
   prev: () => step(-1), next: () => step(1), list: () => { ui.list = true; render(); },
   copymsg: async () => { await copy($('#msg').value); toast('Texto copiado.'); }, copytel: async () => { await copy(R.fmtPhone(R.leadPhone(byId(ui.focus)))); toast('Telefone copiado.'); },
@@ -417,7 +421,7 @@ async function swap(patch, text) { const x = byId(ui.focus); if (!x) return; con
 function doOutcome(k) { const id = ui.focus; if (!id) return; k === 'fechou' ? askSale(id) : k === 'aceitou' || k === 'aguardando' ? askDate(id, k) : register(id, k); }
 
 document.addEventListener('click', e => {
-  const wm = e.target.closest('[data-wame]'); if (wm) { const x = byId(ui.focus); wm.href = `https://wa.me/55${waNumber(x)}?text=${encodeURIComponent($('#msg').value)}`; Object.assign(ui, { sent: x.id, sentKind: ui.script || kindFor(x), sentVariant: variant(x) }); return; }
+  const wm = e.target.closest('[data-wame]'); if (wm && ui.script === 'objecoes') return; if (wm) { const x = byId(ui.focus); wm.href = `https://wa.me/55${waNumber(x)}?text=${encodeURIComponent($('#msg').value)}`; Object.assign(ui, { sent: x.id, sentKind: ui.script || kindFor(x), sentVariant: variant(x) }); return; }
   const b = e.target.closest('[data-go],[data-tab],[data-focus],[data-script],[data-out],[data-act],[data-edit],[data-status],[data-rkind],[data-tag]'); if (!b || b.disabled) return; const d = b.dataset;
   if (d.go && ui.dirty && !confirm('Você ainda não salvou o texto. Sair mesmo assim?')) return;
   if (d.go) { ui.dirty = false; ui.view = d.go; render(); $('#view').focus({ preventScroll: true }); scrollTo(0, 0); }

@@ -1,6 +1,6 @@
 // Textos de abordagem. Os campos entre chaves são preenchidos automaticamente.
 import { shortName, brl, leadProfile } from './regras.js';
-export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Objeções' };
+export const KINDS = { whatsapp: 'Primeira mensagem', modelos: 'Modelos', proposta: 'Proposta', previa: 'Pedir dados da prévia', retorno: 'Retorno', ligacao: 'Ligação', visita: 'Visita', objecoes: 'Respostas para objeções' };
 /** Envio em etapas: uma mensagem de cada vez, na ordem. */
 export const STEPS = { e1: 'Apresentação', e2: 'Pergunta', e3: 'Vídeo', e4: 'Fotos' };
 export const byStep = (settings, profile) => profile === 'nfc';
@@ -98,29 +98,128 @@ Gostaria de fazer uma demonstração rápida, de uns 5 minutos, fora do horário
 7. Tem outras unidades? Ofereça para todas no mesmo pedido.
 8. Fale o total de duas quantidades e pergunte qual prefere.
 9. Se a pessoa topar, anote modelo, quantidade e links. Só então combine a prévia.`,
-    objecoes: `"Está caro"
-Dá para começar pelos pontos principais, como balcão e caixa, e colocar nas mesas depois. Quanto maior a quantidade, menor o valor de cada um.
+    objecoes: `[Já tem algo parecido]
+
+"Já tenho Linktree"
+Ótimo, isso já adianta boa parte do trabalho. Não é preciso criar outra página: o adesivo pode direcionar para o Linktree que vocês já usam.
+
+Hoje, ele atende principalmente quem chega pelo Instagram. Com o adesivo, quem está dentro do estabelecimento também acessa na hora, aproximando o celular ou lendo o QR Code, sem precisar procurar o perfil.
+
+Se quiserem, podemos revisar juntos o que aparece nele e incluir o que estiver faltando, como a avaliação no Google. Posso ver o link atual de vocês?
+
+"Já tenho QR Code"
+Ótimo, então seus clientes já têm esse costume. Para onde ele direciona hoje?
+
+Se for só para o cardápio, por exemplo, a diferença é reunir tudo em um único acesso: cardápio, avaliação no Google, WhatsApp e redes sociais. E quem preferir pode apenas aproximar o celular, sem abrir a câmera.
+
+"Já tenho a plaquinha de avaliação do Google"
+Ela cumpre bem essa função. O adesivo mantém a avaliação no Google e aproveita o mesmo contato para divulgar o Instagram, o WhatsApp, as promoções e o que mais fizer sentido. Assim, vocês não precisam de uma plaquinha para cada finalidade.
 
 "Já uso cardápio de papel"
 Vocês podem continuar com ele. O adesivo cuida do que o papel não faz: receber avaliações no Google, ganhar seguidores e divulgar promoções.
 
+"Já tenho site ou aplicativo"
+Ele continua sendo usado e pode ser um dos itens da página. O adesivo facilita a chegada do cliente até ele, sem precisar digitar o endereço ou pesquisar.
+
+"O Instagram já resolve"
+O Instagram é importante e continua fazendo parte. A diferença é que, no estabelecimento, o cliente não precisa procurar o perfil. E, no próprio Instagram, um único link na bio reúne reservas, WhatsApp, localização e avaliação no Google.
+
 "Meu Wi-Fi é livre"
 Nesse caso, o Wi-Fi nem precisa aparecer na página. No lugar, podemos colocar avaliação no Google, WhatsApp, promoções ou uma pesquisa de satisfação.
 
-"Já tenho QR Code"
-Ótimo, o cliente já está acostumado. A diferença é achar tudo num lugar só e poder só aproximar o celular.
+[Preço e quantidade]
 
-"Já tenho link no Instagram"
-Ótimo, podemos aproveitar o que já existe. O adesivo leva para o mesmo conteúdo quem está dentro do estabelecimento, sem precisar procurar o perfil.
+"Está caro"
+Entendo. Dá para começar pelos pontos principais, como balcão e caixa, e ampliar depois. Quanto maior a quantidade, menor o valor de cada adesivo.
 
-"Preciso falar com meu sócio"
-Claro. Envio as fotos dos modelos e os valores para você apresentar a ele. Posso retornar na quinta?
+Quantos pontos seriam prioridade para vocês hoje?
 
-"Agora não"
-Sem problema. Quando seria melhor eu voltar a falar?
+"Tem desconto?"
+O valor por adesivo já diminui conforme a quantidade:
+
+{precos}
+
+Qual dessas opções atende melhor o espaço de vocês?
+
+"Quero só um para testar"
+Faz sentido querer testar. Só que, com um único ponto, poucos clientes chegam a ver o adesivo, e fica difícil avaliar o resultado.
+
+Uma opção é começar com uma quantidade pequena nos locais de maior movimento, como balcão, caixa e algumas mesas. Quantos pontos assim vocês têm?
+
+"Consigo mais barato em gráfica ou na internet"
+Pode acontecer, principalmente quando é só a impressão. Vale comparar o que está incluso: aqui, vocês recebem a página montada, os links configurados e cada tag gravada e bloqueada, pronta para usar.
+
+Se quiser, me diga o que foi oferecido e comparamos item por item.
+
+"Que retorno isso me traz?"
+O objetivo é facilitar ações que ajudam o negócio: mais avaliações no Google, mais seguidores, mais pedidos e reservas pelo canal de vocês, além de menos interrupções para a equipe passar link ou informação.
+
+Não prometo um número, porque depende do movimento e de onde o adesivo fica. Qual dessas ações é mais importante para vocês hoje?
+
+"O movimento está fraco"
+Entendo. Nesse momento, cada cliente que entra conta ainda mais. O adesivo ajuda a manter contato com ele depois da visita, pelo Instagram ou WhatsApp, e a receber avaliações que atraem novas pessoas.
+
+Se preferir, podemos começar com poucos pontos.
+
+[Dúvidas sobre o uso]
 
 "Funciona em qualquer celular?"
-O QR Code funciona em praticamente todos. A aproximação funciona nos aparelhos com NFC. No iPhone, o Wi-Fi não conecta sozinho por aproximação.`,
+O QR Code funciona em praticamente todos os celulares com câmera. A aproximação funciona nos aparelhos com NFC, que precisa estar ativado em alguns modelos. Por isso, o adesivo tem as duas opções.
+
+Uma observação: no iPhone, o Wi-Fi não conecta sozinho por aproximação.
+
+"O cliente precisa instalar algum aplicativo?"
+Não. Ele aproxima o celular ou aponta a câmera para o QR Code, e a página abre no navegador.
+
+"Meus clientes não vão usar"
+Nem todos vão usar, e tudo bem: o atendimento de vocês continua igual. O adesivo é um caminho a mais para quem prefere resolver pelo celular.
+
+Para ajudar, a própria arte orienta o que fazer, e a equipe pode indicar no momento do pagamento, por exemplo.
+
+"Meu público é mais velho"
+É um ponto importante. Para esse público, o QR Code costuma ser mais conhecido do que a aproximação, e os dois estão no mesmo adesivo. A página também pode ser simples, com poucos botões e só o essencial.
+
+"Alguém pode alterar o adesivo?"
+Depois de gravada, a tag é bloqueada. Assim, outra pessoa não consegue trocar o conteúdo dela pelo celular.
+
+"Não combina com a decoração"
+Além da arte padrão, é possível personalizar com a logo, as cores e a identidade visual de {empresa}. Vocês recebem a prévia e aprovam antes da produção. A personalização tem um pequeno acréscimo.
+
+"Não tenho onde colocar"
+Ele pode ficar em pontos como {lugar}. Para quem prefere não colar na mesa, o modelo retangular cabe em um display de acrílico, fácil de encontrar na Shopee ou no Mercado Livre.
+
+Se puder me enviar uma foto do espaço, sugiro os melhores pontos.
+
+[Confiança e decisão]
+
+"Não conheço a empresa. É confiável?"
+É natural querer confirmar. Vocês podem conhecer nosso trabalho no Instagram:
+{instagram}
+
+Também posso ir até o local fazer uma demonstração, sem compromisso. E a produção só começa depois que vocês aprovam a prévia.
+
+"Me mande mais informações"
+Claro. Para enviar só o que interessa a vocês: o que seria mais útil hoje, receber avaliações no Google, divulgar as redes sociais, facilitar pedidos e reservas ou outra necessidade?
+
+"Vou pensar"
+Claro, fique à vontade. Para eu ajudar melhor: ficou alguma dúvida sobre o funcionamento, o valor ou a quantidade?
+
+Se preferir, retorno na data que for melhor para você.
+
+"Preciso falar com meu sócio"
+Claro. Envio as fotos dos modelos e os valores para você apresentar. Se ajudar, também posso fazer uma demonstração rápida para os dois. Qual dia costuma ser melhor?
+
+"O responsável não está"
+Sem problema. Qual é o melhor dia e horário para falar com ele? Se preferir, posso deixar uma apresentação curta por aqui para você encaminhar.
+
+"Estou sem tempo agora"
+Entendo, não quero atrapalhar o atendimento. A demonstração leva cerca de 5 minutos e pode ser fora do horário de movimento. Fica melhor no início da manhã ou no meio da tarde?
+
+"Agora não"
+Sem problema. Quando seria um bom momento para eu voltar a falar com você?
+
+"Não tenho interesse"
+Tudo bem, agradeço a atenção. Se em algum momento fizer sentido para {empresa}, fico à disposição. Bom trabalho para vocês!`,
   },
   agenda: {
     wa1: `Olá, {periodo}! Tudo bem? {apresentacao}
@@ -210,6 +309,18 @@ export function fill(t, x, settings = {}, now = new Date()) {
   const prices = [...(settings.prices || [])].map(p => p.min > 1 ? p : { ...p, min: 5 }).sort((a, b) => a.min - b.min).map(p => `• ${p.min} adesivos: ${brl(p.min * p.price)} (${brl(p.price)} cada)`).join('\n');
   const v = { empresa: shortName(x?.name) || 'seu comércio', segmento: x?.segment || 'seu segmento', saudacao: h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite', apresentacao: agenda || !user ? `Meu nome é ${me}, sou ${brand}.` : `Sou o ${me}, da @${user}.`, nome: me, negocio: String(settings.brand || 'NFC QR Code').trim(), exemplos: segmentText(settings, x?.segment, 'examples'), necessidades: segmentText(settings, x?.segment, 'needs'), periodo: h < 12 ? 'bom dia' : h < 18 ? 'boa tarde' : 'boa noite', tipo: TYPE[x?.segment] || 'comércios', instagram: `https://www.instagram.com/${user}/`, lugar: PLACE[x?.segment] || 'o balcão ou o caixa', precos: prices };
   return t.replace(/\{(\w+)\}/g, (m, k) => v[k] ?? m);
+}
+/** Separa o texto de objeções em grupos: [Grupo], "Objeção" e a resposta logo abaixo. */
+export function objections(text) {
+  const groups = []; let item = null;
+  for (const raw of String(text).split('\n')) {
+    const line = raw.trim(), g = line.match(/^\[(.+)\]$/), q = line.match(/^["“](.+)["”]$/);
+    if (g) { groups.push({ title: g[1], items: [] }); item = null; }
+    else if (q) { if (!groups.length) groups.push({ title: '', items: [] }); groups.at(-1).items.push(item = { q: q[1], a: '' }); }
+    else if (item) item.a += raw + '\n';
+  }
+  groups.forEach(g => g.items.forEach(i => { i.a = i.a.trim(); }));
+  return groups.filter(g => g.items.length);
 }
 /** Resultado de cada versão: quantas foram enviadas e quantas viraram aceite. */
 export const results = leads => [...Object.keys(VARIANTS), ...(leads.some(x => x.waVariant === 'etapas') ? ['etapas'] : [])].map(k => { const l = leads.filter(x => x.waVariant === k); const ok = l.filter(x => x.acceptedOn).length; return { k, sent: l.length, ok, sold: l.filter(x => x.closedOn).length }; });

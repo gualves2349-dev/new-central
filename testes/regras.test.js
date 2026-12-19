@@ -117,3 +117,9 @@ test('etapa enviada não volta, nem quando outra foi pulada',()=>{
  assert.equal(nextStep({stepsDone:['e1','e3']}),'e4');assert.equal(nextStep({stepsDone:['e2']}),'e3');assert.equal(nextStep({stepsDone:['e4']}),null);
  assert.equal(chained({stepsDone:['e2']},'e1'),null);assert.equal(chained({},'e1'),'e2');
 });
+import { objections } from '../js/roteiros.js';
+test('objeções viram lista, com Linktree, e sem promessa inventada',()=>{
+ for(const p of ['nfc','agenda']){const g=objections(TEXTS[p].objecoes),l=g.flatMap(x=>x.items);assert.ok(l.length);for(const i of l)assert.ok(i.a.length>20,i.q);assert.equal(new Set(l.map(i=>i.q)).size,l.length);}
+ const l=objections(TEXTS.nfc.objecoes).flatMap(x=>x.items);assert.ok(l.length>=24);assert.ok(l.some(i=>/Linktree/.test(i.q)));assert.doesNotMatch(TEXTS.nfc.objecoes,/mensalidade|garantia/i);
+ assert.deepEqual(objections('"A"\nresposta\n\nsegunda').flatMap(g=>g.items),[{q:'A',a:'resposta\n\nsegunda'}]);
+});
