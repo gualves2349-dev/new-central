@@ -73,7 +73,8 @@ test('roteiros: nada fica sem preencher, saudação pelo horário e preços da t
  const at=h=>new Date(2026,11,21,h);
  for(const p of ['nfc','agenda'])for(const t of Object.values(TEXTS[p]))assert.ok(!/[{}]|undefined/.test(fill(t,{name:'X',segment:'Restaurantes'},S)),t);
  assert.match(fill('{saudacao}',{},S,at(9)),/Bom dia/);assert.match(fill('{saudacao}',{},S,at(15)),/Boa tarde/);assert.match(fill('{saudacao}',{},S,at(20)),/Boa noite/);
- assert.match(fill('{apresentacao}',{}, {...S,me:'Ana'}),/Aqui é Ana/);
+ assert.equal(fill('{apresentacao}',{segment:'Restaurantes'},S),'Eu sou o Gustavo, da NFC QR Code.');
+ assert.ok(!/Instagram:/.test(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:''})));assert.match(fill(TEXTS.nfc.modelos,{name:'X'},S),/instagram\.com\/adesivo_nfcqrcode\n/);for(const ig of ['@loja.nfc','https://www.instagram.com/loja.nfc/?x=1','loja.nfc'])assert.match(fill(TEXTS.nfc.modelos,{name:'X'},{...S,instagram:ig}),/Instagram: https:\/\/instagram\.com\/loja\.nfc\n/);
  const pr=fill('{precos}',{},S);assert.match(pr,/5 adesivos: R\$\s150/);assert.match(pr,/10 adesivos: R\$\s250/);assert.match(pr,/20 adesivos: R\$\s400/);
 });
 test('versões: estável por empresa, as três são usadas, e o resultado conta aceites',()=>{
